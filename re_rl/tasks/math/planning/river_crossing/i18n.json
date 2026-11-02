@@ -85,6 +85,10 @@
     "wife": {
       "ru": "жена {index}",
       "en": "wife {index}"
+    },
+    "search_exhausted": {
+      "ru": "Поиск начинается из состояния {initial}. Перебираем допустимые переправы, исключая опасные состояния и повторные посещения. Очередь поиска исчерпана; целевое состояние {goal} недостижимо.",
+      "en": "Search starts at state {initial}. Explore legal crossings, excluding unsafe states and repeated visits. The search queue is exhausted; target state {goal} is unreachable."
     }
   }
 }

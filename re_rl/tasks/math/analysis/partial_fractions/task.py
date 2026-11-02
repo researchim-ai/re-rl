@@ -13,6 +13,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PartialFractionsTask(BaseMathTask):
     """Разложить рациональную дробь на простейшие (проверка через sympy)."""
 
@@ -85,7 +88,14 @@ class PartialFractionsTask(BaseMathTask):
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        self._decomposed = sp.apart(self._orig, self.x)
+
+    @recorded_solver(('_orig', 'x'), derived=('_decomposed', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["partial_fractions"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = self._fmt(self._decomposed)
@@ -97,8 +107,7 @@ class PartialFractionsTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import parse_expr, extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         expr = parse_expr(extract_answer_text(prediction), ["x"])
         if expr is None:
             return 0.0

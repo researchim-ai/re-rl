@@ -24,6 +24,9 @@ def _pearson(xs, ys) -> float:
     return sxy / (sxx * syy) ** 0.5
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ScatterPlotTask(VisualTaskMixin, BaseMathTask):
     TASK_TYPE = "scatter_plot"
     TASK_TYPES = ["trend"]
@@ -80,6 +83,11 @@ class ScatterPlotTask(VisualTaskMixin, BaseMathTask):
     def _descr(self, language):
         return ((texts.t('s0', language)))
 
+    def _recompute_execution(self):
+        self.r = _pearson(self.xs, self.ys)
+        self.kind = 'positive' if self.r > 0.55 else 'negative' if self.r < -0.55 else 'none'
+
+    @recorded_solver(('xs', 'ys'), derived=('final_answer', 'kind', 'r'), prepare='_recompute_execution')
     def solve(self):
         label = {"positive": ((texts.t('s3', self.language))),
                  "negative": ((texts.t('s4', self.language))),
@@ -90,8 +98,7 @@ class ScatterPlotTask(VisualTaskMixin, BaseMathTask):
         self.final_answer = label
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         roots = {
             "positive": [texts.t('s7', self.language), texts.t('s8', self.language), "posit", texts.t('s9', self.language), texts.t('s10', self.language)],
             "negative": [texts.t('s11', self.language), texts.t('s12', self.language), "negativ", texts.t('s13', self.language)],

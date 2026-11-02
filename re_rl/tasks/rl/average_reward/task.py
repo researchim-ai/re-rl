@@ -33,17 +33,21 @@ class AverageRewardTask(BaseMathTask):
     }
 
     def __init__(self, task_type: str = None, language="ru", detail_level=3, difficulty=5,
-                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, **kwargs):
+                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, rewards=None, values=None, t=None, **kwargs):
         p = self._interpolate_difficulty(difficulty)
         self.count = int(p["n"])
         self.mag = int(p["mag"])
-        self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
+        selected=random.choice(self.TASK_TYPES) if task_type is None else task_type
+        if not isinstance(selected,str):raise ValueError("invalid_task_type")
+        self.task_type=selected.lower()
+        if self.task_type not in self.TASK_TYPES:raise ValueError("invalid_task_type")
         self.augment = augment
-        self.rewards = [random.randint(0, self.mag) for _ in range(self.count)]
-        self.values = [random.randint(-self.mag, self.mag) for _ in range(self.count + 1)]
-        self.t = random.randrange(self.count)
-        self.mean, self.delta = average_reward_parts(self.rewards, self.values, self.t)
-        self.answer = self.mean if self.task_type == "mean" else self.delta
+        self.rewards=[random.randint(0,self.mag) for _ in range(self.count)] if rewards is None else rewards
+        self.count=len(self.rewards) if isinstance(self.rewards,(list,tuple)) else 0
+        self.values=[random.randint(-self.mag,self.mag) for _ in range(self.count+1)] if values is None else values
+        self.t=random.randrange(self.count) if t is None and self.count else 0 if t is None else t
+        from re_rl.tasks.remaining_exact_models import validate
+        validate(self)
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -58,24 +62,14 @@ class AverageRewardTask(BaseMathTask):
         return f"{rule} {data} {ask}"
 
     def solve(self):
-        total = 0
-        steps = []
-        for index, reward in enumerate(self.rewards):
-            total += reward
-            steps.append(texts.t("s4", self.language, i=index, reward=reward, total=total))
-        steps.append(texts.t(
-            "s5", self.language, mean=fmt_fraction(self.mean),
-            t=self.t, delta=fmt_fraction(self.delta),
-        ))
-        shown = fmt_fraction(self.answer)
-        steps.append(texts.common("answer_line", self.language, answer=shown))
-        self.solution_steps = steps
-        self.final_answer = shown
+        from re_rl.tasks.remaining_exact_models import solve
+        solve(self)
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        return verify_fraction(prediction, self.answer)
+    def _solve_before_trace(self):self.solve()
+
+    def verify(self,prediction):
+        from re_rl.tasks.remaining_exact_models import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

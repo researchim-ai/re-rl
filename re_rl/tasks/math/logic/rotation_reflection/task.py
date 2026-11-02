@@ -63,6 +63,14 @@ class RotationReflectionTask(_SpatialBase):
         return ((texts.t('s0', language, r=self.r, c=self.c, v2=self._grid_str(self.grid), v3=self._op_text(True), rr=rr, cc=cc, v6=rr * cc)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         flat = " ".join(str(x) for row in self.result for x in row)
         self.solution_steps = [
             ((texts.t('s1', self.language))),
@@ -70,11 +78,6 @@ class RotationReflectionTask(_SpatialBase):
         ]
         self.final_answer = flat
 
-    def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
-        flat = [x for row in self.result for x in row]
-        ints = [x for x in U.parse_ints(prediction) if x in (0, 1)]
-        if len(ints) < len(flat):
-            return 0.0
-        return 1.0 if ints[-len(flat):] == flat else 0.0
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)

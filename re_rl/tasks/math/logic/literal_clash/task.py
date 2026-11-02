@@ -65,10 +65,7 @@ class LiteralClashTask(BaseMathTask):
             pos = random.randint(0, self.n - 2)
             later = random.randint(pos + 1, self.n - 1)
             self.literals[later] = -self.literals[pos]
-        self.trace = clash_trace(self.literals)
-        self.at, self.var = self.trace[-1]
-        _z3_units(self.literals, self.at)
-        self.answer = self.at if self.task_type == "at" else self.var
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -79,6 +76,16 @@ class LiteralClashTask(BaseMathTask):
         return texts.t(key, language, n=self.n, literals=literals)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = clash_trace(self.literals)
+        self.at, self.var = self.trace[-1]
+        _z3_units(self.literals, self.at)
+        self.answer = self.at if self.task_type == 'at' else self.var
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, lit=lit, at=at, var=var)
             for index, (lit, (at, var)) in enumerate(zip(self.literals, self.trace), 1)
@@ -88,9 +95,11 @@ class LiteralClashTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

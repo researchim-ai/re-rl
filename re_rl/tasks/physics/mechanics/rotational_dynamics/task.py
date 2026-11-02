@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RotationalDynamicsTask(BaseMathTask):
     """
     Задачи на вращательное движение.
@@ -112,6 +115,7 @@ class RotationalDynamicsTask(BaseMathTask):
         
         return problem_text
 
+    @recorded_solver(('I', 'M_torque', 'mass', 'omega', 'radius', 'shape', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         

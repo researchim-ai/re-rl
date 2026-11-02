@@ -57,10 +57,7 @@ class PolyaUrnTask(BaseMathTask):
             else:
                 self.sequence.append("B")
                 blue += 1
-        self.probability = sequence_probability(self.red, self.blue, self.sequence)
-        self.numer = self.probability.numerator
-        self.denom = self.probability.denominator
-        self.answer = self.numer if self.task_type == "numer" else self.denom
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -71,6 +68,16 @@ class PolyaUrnTask(BaseMathTask):
         return texts.t(key, language, red=self.red, blue=self.blue, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.probability = sequence_probability(self.red, self.blue, self.sequence)
+        self.numer = self.probability.numerator
+        self.denom = self.probability.denominator
+        self.answer = self.numer if self.task_type == 'numer' else self.denom
+
+    def _solve_before_trace(self):
         steps = []
         red, blue = self.red, self.blue
         for index, color in enumerate(self.sequence, 1):
@@ -89,9 +96,11 @@ class PolyaUrnTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

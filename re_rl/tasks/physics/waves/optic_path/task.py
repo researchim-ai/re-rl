@@ -51,9 +51,7 @@ class OpticPathTask(BaseMathTask):
             (random.randint(1, 4), random.randint(1, 5))
             for _ in range(self.n)
         ]
-        self.trace = optic_trace(self.layers)
-        _, self.path, self.layer = self.trace[-1]
-        self.answer = self.path if self.task_type == "path" else self.layer
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -64,6 +62,15 @@ class OpticPathTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = optic_trace(self.layers)
+        _, self.path, self.layer = self.trace[-1]
+        self.answer = self.path if self.task_type == 'path' else self.layer
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, piece=piece, path=path, layer=layer)
             for index, (piece, path, layer) in enumerate(self.trace, 1)
@@ -73,9 +80,11 @@ class OpticPathTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

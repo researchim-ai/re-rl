@@ -12,6 +12,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from re_rl.tasks.physics.constants import PHYSICS_CONSTANTS
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class InclinedPlaneTask(BaseMathTask):
     """
     Задачи на движение по наклонной плоскости.
@@ -60,11 +63,17 @@ class InclinedPlaneTask(BaseMathTask):
         self._reasoning_mode = reasoning_mode
         
         self.task_type = task_type or random.choice(self.TASK_TYPES)
-        self.angle = angle or round(random.uniform(*angle_range), 1)
-        self.mu = mu or round(random.uniform(*mu_range), 2)
-        self.mass = mass or round(random.uniform(1, 20), 1)
-        self.length = length or round(random.uniform(2, 20), 1)
+        self.angle = round(random.uniform(*angle_range), 1) if angle is None else angle
+        self.mu = round(random.uniform(*mu_range), 2) if mu is None else mu
+        self.mass = round(random.uniform(1, 20), 1) if mass is None else mass
+        self.length = round(random.uniform(2, 20), 1) if length is None else length
         
+        if self.task_type not in self.TASK_TYPES:
+            raise ValueError('unknown_task_type')
+        if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in (self.angle,self.mu,self.mass,self.length)):
+            raise ValueError('finite_parameters_required')
+        if not 0 <= self.angle <= 90 or self.mu < 0 or self.mass <= 0 or self.length < 0:
+            raise ValueError('invalid_inclined_plane_parameters')
         self.g = PHYSICS_CONSTANTS["g"]["value"]
         
         # Вычисляем
@@ -116,6 +125,7 @@ class InclinedPlaneTask(BaseMathTask):
         
         return problem_text
 
+    @recorded_solver(('angle', 'mu', 'mass', 'length', 'g', 'task_type'), derived=('_answer_numbers', 'acceleration', 'final_answer', 'min_angle', 'velocity_at_bottom'), prepare='_calculate')
     def solve(self):
         self.solution_steps = []
         

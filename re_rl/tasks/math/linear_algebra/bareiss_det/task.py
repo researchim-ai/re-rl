@@ -78,21 +78,24 @@ class BareissDetTask(BaseMathTask):
     }
 
     def __init__(self, task_type: str = None, language="ru", detail_level=3, difficulty=5,
-                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, **kwargs):
+                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, rows=None, **kwargs):
         p = self._interpolate_difficulty(difficulty)
-        self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
+        selected=random.choice(self.TASK_TYPES) if task_type is None else task_type
+        if not isinstance(selected,str):raise ValueError("invalid_task_type")
+        self.task_type=selected.lower()
+        if self.task_type not in self.TASK_TYPES:raise ValueError("invalid_task_type")
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.rows = []
-        for row in range(self.n):
+        for row in range(self.n if rows is None else 0):
             line = [random.randint(-2, 2) for _ in range(self.n)]
             line[row] = 0
             line[row] = sum(abs(value) for value in line) + random.randint(1, 3)
             self.rows.append(line)
-        self.trace = bareiss_trace(self.rows)
-        self.minor = self.trace[-1][0]
-        self.det = self.trace[-1][1]
-        self.answer = self.det if self.task_type == "det" else self.minor
+        if rows is not None:self.rows=rows
+        self.n=len(self.rows) if isinstance(self.rows,(list,tuple)) else 0
+        from re_rl.tasks.remaining_exact_models import validate
+        validate(self)
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -105,18 +108,14 @@ class BareissDetTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=self._listing())
 
     def solve(self):
-        steps = [
-            texts.t("s2", self.language, i=index, pivot=pivot, corner=corner)
-            for index, (pivot, corner) in enumerate(self.trace, 1)
-        ]
-        steps.append(texts.common("answer_line", self.language, answer=self.answer))
-        self.solution_steps = steps
-        self.final_answer = str(self.answer)
+        from re_rl.tasks.remaining_exact_models import solve
+        solve(self)
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        return U.verify_int(prediction, self.answer)
+    def _solve_before_trace(self):self.solve()
+
+    def verify(self,prediction):
+        from re_rl.tasks.remaining_exact_models import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

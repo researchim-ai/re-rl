@@ -4,10 +4,14 @@ texts = TaskTexts(__file__)
 # re_rl/tasks/physics/mechanics/center_of_mass_task.py
 
 import random
+import math
 from typing import Dict, Any, ClassVar, List, Tuple
 
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
+
+
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class CenterOfMassTask(BaseMathTask):
@@ -50,6 +54,8 @@ class CenterOfMassTask(BaseMathTask):
         self._reasoning_mode = reasoning_mode
         
         # Генерируем или используем переданные данные
+        if (masses is None) != (positions is None):
+            raise ValueError('masses_and_positions_required_together')
         if masses is not None and positions is not None:
             self.masses = masses
             self.positions = positions
@@ -59,6 +65,12 @@ class CenterOfMassTask(BaseMathTask):
                               round(random.uniform(*coord_range), 1)) 
                              for _ in range(n_bodies)]
         
+        if not self.masses or len(self.masses) != len(self.positions):
+            raise ValueError('invalid_body_count')
+        if any(isinstance(m,bool) or not isinstance(m,(int,float)) or not math.isfinite(m) or m <= 0 for m in self.masses):
+            raise ValueError('positive_finite_masses_required')
+        if any(len(pos) != 2 or any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in pos) for pos in self.positions):
+            raise ValueError('finite_2d_positions_required')
         self.n = len(self.masses)
         
         # Вычисляем центр масс
@@ -97,6 +109,7 @@ class CenterOfMassTask(BaseMathTask):
         
         return problem_text
 
+    @recorded_solver(('masses', 'positions'), derived=('_answer_numbers', 'final_answer', 'total_mass', 'x_cm', 'y_cm'), prepare='_calculate')
     def solve(self):
         self.solution_steps = []
         

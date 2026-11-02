@@ -57,10 +57,7 @@ class GramAreaTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.left = [random.randint(-3, 3) for _ in range(self.n)]
         self.right = [random.randint(-3, 3) for _ in range(self.n)]
-        self.trace = gram_trace(self.left, self.right)
-        self.dot = self.trace[-1][0]
-        self.area = self.trace[-1][1]
-        self.answer = self.area if self.task_type == "area" else self.dot
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -73,6 +70,16 @@ class GramAreaTask(BaseMathTask):
         return texts.t(key, language, n=self.n, left=self._pair(self.left), right=self._pair(self.right))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = gram_trace(self.left, self.right)
+        self.dot = self.trace[-1][0]
+        self.area = self.trace[-1][1]
+        self.answer = self.area if self.task_type == 'area' else self.dot
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, dot=dot, area=area)
             for index, (dot, area) in enumerate(self.trace, 1)
@@ -82,9 +89,11 @@ class GramAreaTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

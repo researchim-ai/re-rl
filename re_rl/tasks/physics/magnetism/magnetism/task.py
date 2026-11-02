@@ -22,6 +22,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MagnetismTask(BaseMathTask):
     """Генератор задач по магнетизму."""
     
@@ -123,6 +126,7 @@ class MagnetismTask(BaseMathTask):
             return template.format(B=self.B, S=self.S, angle=self.angle)
         return ""
     
+    @recorded_solver(('B', 'I', 'L', 'S', 'angle', 'm', 'mu_0', 'n', 'q', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("magnetism", {}).get("steps", {})

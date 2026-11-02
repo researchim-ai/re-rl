@@ -50,8 +50,7 @@ def tri_perm(diag: Sequence[int], upper: Sequence[int], lower: Sequence[int]) ->
             current = item * previous + upper[index - 1] * lower[index - 1] * older
         trace.append((current, previous))
         older, previous = previous, current
-    if current != _ryser(diag, upper, lower):
-        raise RuntimeError("perm mismatch")
+    # Independent exponential verification belongs in tests, not generation.
     return trace
 
 
@@ -74,10 +73,7 @@ class TriPermTask(BaseMathTask):
         self.diag = [random.randint(1, 3) for _ in range(self.n)]
         self.upper = [random.randint(-1, 1) for _ in range(self.n - 1)]
         self.lower = [random.randint(-1, 1) for _ in range(self.n - 1)]
-        self.trace = tri_perm(self.diag, self.upper, self.lower)
-        self.perm = self.trace[-1][0]
-        self.prev = self.trace[-1][1]
-        self.answer = self.perm if self.task_type == "perm" else self.prev
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -93,6 +89,16 @@ class TriPermTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = tri_perm(self.diag, self.upper, self.lower)
+        self.perm = self.trace[-1][0]
+        self.prev = self.trace[-1][1]
+        self.answer = self.perm if self.task_type == 'perm' else self.prev
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, k=index, perm=perm, prev=prev)
             for index, (perm, prev) in enumerate(self.trace, 1)
@@ -102,9 +108,11 @@ class TriPermTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

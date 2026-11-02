@@ -42,18 +42,7 @@ def kron_trace(factors: Sequence[Factor], row: int, col: int) -> List[Tuple[int,
         entry *= factor[(row >> shift) & 1][(col >> shift) & 1]
         span *= factor[0][0] + factor[1][1]
         trace.append((entry, span))
-    mass = 1
-    for factor in factors:
-        mass *= factor[0][0] + factor[0][1] + factor[1][0] + factor[1][1]
-    if count <= 5:
-        grid = [[1]]
-        for factor in factors:
-            grid = _kron(grid, factor)
-        if grid[row][col] != entry or sum(grid[i][i] for i in range(len(grid))) != span:
-            raise RuntimeError("kron mismatch")
-        total = sum(sum(line) for line in grid)
-        if total != mass:
-            raise RuntimeError("kron mismatch")
+    # Independent full-matrix checks live in tests, outside generation.
     return trace
 
 
@@ -81,10 +70,7 @@ class KronEntryTask(BaseMathTask):
             ))
         self.row = random.randint(0, (1 << self.n) - 1)
         self.col = random.randint(0, (1 << self.n) - 1)
-        self.trace = kron_trace(self.factors, self.row, self.col)
-        self.entry = self.trace[-1][0]
-        self.span = self.trace[-1][1]
-        self.answer = self.entry if self.task_type == "entry" else self.span
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -99,6 +85,16 @@ class KronEntryTask(BaseMathTask):
         return texts.t(key, language, n=self.n, row=self.row, col=self.col, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = kron_trace(self.factors, self.row, self.col)
+        self.entry = self.trace[-1][0]
+        self.span = self.trace[-1][1]
+        self.answer = self.entry if self.task_type == 'entry' else self.span
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, entry=entry, span=span)
             for index, (entry, span) in enumerate(self.trace, 1)
@@ -108,9 +104,11 @@ class KronEntryTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

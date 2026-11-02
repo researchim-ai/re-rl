@@ -52,10 +52,7 @@ class RocWalkTask(BaseMathTask):
             for _ in range(self.n)
         ]
         self.pairs[0] = (self.pairs[0][0], 1)
-        self.trace = roc_trace(self.pairs)
-        self.top = next((index for index, row in enumerate(self.trace, 1) if row[1] == 1), 0)
-        self.traps = self.top - 1 if self.top else self.n
-        self.answer = self.top if self.task_type == "top" else self.traps
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +63,16 @@ class RocWalkTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = roc_trace(self.pairs)
+        self.top = next((index for index, row in enumerate(self.trace, 1) if row[1] == 1), 0)
+        self.traps = self.top - 1 if self.top else self.n
+        self.answer = self.top if self.task_type == 'top' else self.traps
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, score=score, label=label, hits=hits, traps=traps)
             for index, (score, label, hits, traps) in enumerate(self.trace, 1)
@@ -75,9 +82,11 @@ class RocWalkTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -32,6 +32,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GeometryTask(BaseMathTask):
     """Геометрические задачи."""
     
@@ -240,6 +243,7 @@ class GeometryTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('a', 'ax', 'ay', 'az', 'b', 'bx', 'by', 'bz', 'c', 'h', 'r', 'task_type', 'x1', 'x2', 'x3', 'y1', 'y2', 'y3', 'z1', 'z2'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

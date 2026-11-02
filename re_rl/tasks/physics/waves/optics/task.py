@@ -14,6 +14,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class OpticsTask(BaseMathTask):
     """Генератор задач по оптике."""
     
@@ -100,6 +103,7 @@ class OpticsTask(BaseMathTask):
             return template.format(d=self.d, R=self.R)
         return ""
     
+    @recorded_solver(('R', 'angle1', 'd', 'd_obj', 'f', 'f_img', 'n1', 'n2', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("optics", {}).get("steps", {})

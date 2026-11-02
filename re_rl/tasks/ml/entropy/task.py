@@ -53,6 +53,9 @@ def random_counts(total_exp: int, max_parts: int) -> List[int]:
     return parts
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ShannonEntropyTask(BaseMathTask):
     TASK_TYPE = "shannon_entropy"
     TASK_TYPES = ["value", "compare"]
@@ -108,6 +111,14 @@ class ShannonEntropyTask(BaseMathTask):
         b = self._fmt_counts(self.counts_b)
         return ((texts.t('s0', language, a=a, b=b)))
 
+    def _recompute_execution(self):
+        self.h_a = shannon_bits(self.counts_a)
+        if self.task_type == 'compare':
+            self.h_b = shannon_bits(self.counts_b)
+            self.answer_label = 'A' if self.h_a > self.h_b else 'B'
+        self.answer_frac = self.h_a
+
+    @recorded_solver(('counts_a', 'counts_b', 'task_type'), derived=('h_a', 'h_b', 'answer_label', 'answer_frac', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type == "value":
             shown = fmt_fraction(self.h_a)
@@ -119,8 +130,7 @@ class ShannonEntropyTask(BaseMathTask):
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.final_answer)))]
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "compare":
             return U.verify_label(prediction, [self.answer_label])
         return verify_fraction(prediction, self.h_a)

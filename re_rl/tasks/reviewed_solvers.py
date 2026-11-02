@@ -5,8 +5,16 @@ from re_rl.tasks.reviewed_coverage import REVIEWED_TASKS
 
 
 def solve_reviewed(task):
+    task.solution_steps = []
     name = task.TASK_TYPE
     module_name,domain = REVIEWED_TASKS[name]
+    from re_rl.tasks.remaining_exact_models import MODEL_TYPES
+    if name in MODEL_TYPES:
+        from re_rl.tasks.remaining_exact_models import solve
+        return solve(task)
+    if domain in ("ml","rl"):
+        from re_rl.tasks.agent_step_models import solve
+        return solve(task)
     trace = ExecutionTrace()
     if domain == 'physics':
         from re_rl.tasks.physics.reviewed_solvers import solve_physics

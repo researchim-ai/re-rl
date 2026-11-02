@@ -44,8 +44,7 @@ class CatalanTask(BaseMathTask):
         self.n = int(p["n"])
         self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
         self.augment = augment
-        self.seq = catalan_sequence(self.n)
-        self.answer = self.seq[-1]
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -56,6 +55,14 @@ class CatalanTask(BaseMathTask):
         return ((texts.t('s0', language, n=self.n)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.seq = catalan_sequence(self.n)
+        self.answer = self.seq[-1]
+
+    def _solve_before_trace(self):
         shown = ", ".join(f"C({i})={v}" for i, v in enumerate(self.seq))
         note = (texts.t('s2', self.language) if self.task_type == "parentheses" else texts.t('s3', self.language))
         note_en = (texts.t('s4', self.language) if self.task_type == "parentheses" else texts.t('s5', self.language))
@@ -66,9 +73,11 @@ class CatalanTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

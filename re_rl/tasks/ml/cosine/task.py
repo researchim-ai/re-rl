@@ -48,6 +48,9 @@ def prefer(query: Vec, a: Vec, b: Vec) -> Optional[str]:
     return None
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CosineRankTask(BaseMathTask):
     TASK_TYPE = "cosine_rank"
     TASK_TYPES = ["nearest", "dot"]
@@ -105,6 +108,11 @@ class CosineRankTask(BaseMathTask):
             ask = ((texts.t('s2', language)))
         return f"{data} {ask}"
 
+    def _recompute_execution(self):
+        self.choice = prefer(self.query, self.a, self.b)
+        self.dot_a = dot(self.query, self.a)
+
+    @recorded_solver(('query', 'a', 'b', 'task_type'), derived=('choice', 'dot_a', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type == "nearest":
             step = ((texts.t('s3', self.language, choice=self.choice)))
@@ -115,8 +123,7 @@ class CosineRankTask(BaseMathTask):
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.final_answer)))]
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "nearest":
             return U.verify_label(prediction, [self.choice])
         return U.verify_int(prediction, self.dot_a)

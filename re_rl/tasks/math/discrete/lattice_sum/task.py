@@ -48,9 +48,7 @@ class LatticeSumTask(BaseMathTask):
         self.numer = random.randint(1, self.denom)
         raw = sum((index * self.numer) // self.denom for index in range(1, self.n + 1))
         self.threshold = raw // 2 + 1 if raw else 0
-        self.trace = lattice_trace(self.n, self.numer, self.denom, self.threshold)
-        _, self.total, self.cross = self.trace[-1]
-        self.answer = self.total if self.task_type == "total" else self.cross
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -62,6 +60,15 @@ class LatticeSumTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = lattice_trace(self.n, self.numer, self.denom, self.threshold)
+        _, self.total, self.cross = self.trace[-1]
+        self.answer = self.total if self.task_type == 'total' else self.cross
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, term=term, total=total, cross=cross)
             for index, (term, total, cross) in enumerate(self.trace, 1)
@@ -71,9 +78,11 @@ class LatticeSumTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

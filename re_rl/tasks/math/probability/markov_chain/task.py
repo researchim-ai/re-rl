@@ -36,13 +36,22 @@ class MarkovChainTask(BaseMathTask):
         augment: bool = True,
         size: Optional[int] = None,
         denom: Optional[int] = None,
+        matrix=None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.size = int(size if size is not None else preset.get("size", 3))
-        self.denom = int(denom if denom is not None else preset.get("denom", 8))
+        from .solver import matrix_values
+        selected_size = size if size is not None else preset.get("size", 3)
+        if isinstance(selected_size,bool) or not isinstance(selected_size,int) or not 1<=selected_size<=32:raise ValueError("invalid_matrix_size")
+        self.size = selected_size
+        self.denom = denom if denom is not None else preset.get("denom", 8)
+        if isinstance(self.denom,bool) or not isinstance(self.denom,int) or not 1<=self.denom<=100000:raise ValueError("invalid_weight_limit")
         self.augment = augment
 
-        self._build()
+        if matrix is None:self._build()
+        else:
+            rows=matrix_values(matrix)
+            if size is not None and len(rows)!=size:raise ValueError("matrix_size_mismatch")
+            self.size=len(rows);self._P=sp.Matrix(rows)
         description = get_template(
             PROMPT_TEMPLATES["markov_chain"], "problem", language,
             augment=augment, matrix=self._matrix_str(),
@@ -62,35 +71,20 @@ class MarkovChainTask(BaseMathTask):
             rows.append([sp.Rational(w, s) for w in weights])
         self._P = sp.Matrix(rows)
 
-        # Стационарное: πP = π, Σπ = 1. Решаем (P^T - I)π = 0 с нормировкой.
-        A = (self._P.T - sp.eye(n))
-        ns = A.nullspace()
-        vec = ns[0]
-        vec = vec / sum(vec)
-        self._pi = [sp.nsimplify(v) for v in vec]
-        self._pi_float: List[float] = [float(v) for v in vec]
-
     def _matrix_str(self) -> str:
         n = self.size
         return "\n".join("[" + ", ".join(str(self._P[i, j]) for j in range(n)) + "]"
                          for i in range(n))
 
     def solve(self):
-        section = PROMPT_TEMPLATES["markov_chain"]
-        self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
-        result = "π = (" + ", ".join(str(v) for v in self._pi) + ")"
-        self.solution_steps.append(
-            get_template(section, "step_result", self.language, augment=False, result=result)
-        )
-        self.final_answer = result
+        from re_rl.tasks.reviewed_solvers import solve_reviewed
+        solve_reviewed(self)
 
-    def verify(self, prediction: str) -> float:
-        from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
+    def _solve_before_trace(self):self.solve()
 
-        if self.final_answer is None:
-            self.solve()
-        nums = extract_numbers(extract_answer_text(prediction))
-        return 1.0 if numbers_match(nums, self._pi_float, tol=1e-4) else 0.0
+    def verify(self,prediction):
+        from .solver import verify_task
+        return verify_task(self,prediction)
 
     @classmethod
     def generate_random_task(

@@ -56,8 +56,7 @@ class TaxBracketsTask(BaseMathTask):
         cut = random.randrange(self.n)
         self.income = sum(width for width, _rate in self.brackets[:cut])
         self.income += random.randrange(20, self.brackets[cut][0] + 1, 20)
-        self.tax, self.band, self.trace = apply_tax(self.income, self.brackets)
-        self.answer = self.tax if self.task_type == "tax" else self.band
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +67,14 @@ class TaxBracketsTask(BaseMathTask):
         return texts.t(key, language, income=self.income, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.tax, self.band, self.trace = apply_tax(self.income, self.brackets)
+        self.answer = self.tax if self.task_type == 'tax' else self.band
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, piece=piece, rate=rate, part=part, tax=tax)
             for index, ((piece, part, tax, _left), (_width, rate)) in enumerate(
@@ -80,9 +87,11 @@ class TaxBracketsTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

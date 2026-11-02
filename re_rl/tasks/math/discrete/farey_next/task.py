@@ -49,9 +49,7 @@ class FareyNextTask(BaseMathTask):
         self.numer = random.randint(0, self.denom - 1)
         while math.gcd(self.numer, self.denom) != 1:
             self.numer = random.randint(0, self.denom - 1)
-        self.trace = farey_trace(self.numer, self.denom, self.n)
-        self.next_numer, self.next_denom = self.trace[-1]
-        self.answer = self.next_numer if self.task_type == "numer" else self.next_denom
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -61,6 +59,15 @@ class FareyNextTask(BaseMathTask):
         return texts.t(key, language, numer=self.numer, denom=self.denom, n=self.n)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = farey_trace(self.numer, self.denom, self.n)
+        self.next_numer, self.next_denom = self.trace[-1]
+        self.answer = self.next_numer if self.task_type == 'numer' else self.next_denom
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, d=index, numer=numer, denom=denom)
             for index, (numer, denom) in enumerate(self.trace, 1)
@@ -70,9 +77,11 @@ class FareyNextTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

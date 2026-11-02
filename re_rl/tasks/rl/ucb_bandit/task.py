@@ -70,11 +70,7 @@ class UcbBanditTask(BaseMathTask):
             [random.randint(0, limit) for _ in range(self.n)]
             for _ in range(self.arms)
         ]
-        self.trace = ucb_trace(self.columns)
-        _, _, self.reward, self.counts, _scores = self.trace[-1]
-        best = max(self.counts)
-        self.arm = min(index for index, count in enumerate(self.counts) if count == best) + 1
-        self.answer = self.reward if self.task_type == "reward" else self.arm
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -88,6 +84,17 @@ class UcbBanditTask(BaseMathTask):
         return texts.t(key, language, arms=self.arms, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = ucb_trace(self.columns)
+        _, _, self.reward, self.counts, _scores = self.trace[-1]
+        best = max(self.counts)
+        self.arm = min((index for index, count in enumerate(self.counts) if count == best)) + 1
+        self.answer = self.reward if self.task_type == 'reward' else self.arm
+
+    def _solve_before_trace(self):
         steps = []
         for index, (arm, reward, total, counts, scores) in enumerate(self.trace, 1):
             shown_counts = ", ".join(str(count) for count in counts)
@@ -104,9 +111,11 @@ class UcbBanditTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

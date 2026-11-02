@@ -34,6 +34,9 @@ def score(rows: List[Row], label: str, query: Tuple[int, int]) -> Fraction:
     return total
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class NaiveBayesTask(BaseMathTask):
     TASK_TYPE = "naive_bayes"
     TASK_TYPES = ["predict", "conditional"]
@@ -84,6 +87,15 @@ class NaiveBayesTask(BaseMathTask):
             ask = ((texts.t('s2', language, data=data, cond_value=self.cond_value, cond_class=self.cond_class)))
         return f"{rule} {ask}"
 
+    def _recompute_execution(self):
+        self.score_a = score(self.rows, 'A', self.query)
+        self.score_b = score(self.rows, 'B', self.query)
+        self.pred = 'A' if self.score_a >= self.score_b else 'B'
+        selected = [row for row in self.rows if row[2] == self.cond_class]
+        matches = sum(row[0] == self.cond_value for row in selected)
+        self.cond = Fraction(matches + 1, len(selected) + 2)
+
+    @recorded_solver(('rows', 'query', 'cond_class', 'cond_value', 'task_type'), derived=('score_a', 'score_b', 'pred', 'cond', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type == "predict":
             step = ((texts.t('s3', self.language, v0=fmt_fraction(self.score_a), v1=fmt_fraction(self.score_b))))
@@ -95,8 +107,7 @@ class NaiveBayesTask(BaseMathTask):
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.final_answer)))]
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "predict":
             return U.verify_label(prediction, [self.pred])
         return verify_fraction(prediction, self.cond)

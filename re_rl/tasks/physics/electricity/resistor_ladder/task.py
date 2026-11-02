@@ -67,10 +67,7 @@ class ResistorLadderTask(BaseMathTask):
             self.sections.append((series, parallel))
             joined = resistance + series
             resistance = joined * parallel // (joined + parallel)
-        self.trace = ladder_trace(self.start, self.sections)
-        self.equivalent = self.trace[-1]
-        self.peak = max([self.start, *self.trace])
-        self.answer = self.equivalent if self.task_type == "equivalent" else self.peak
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -81,6 +78,16 @@ class ResistorLadderTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = ladder_trace(self.start, self.sections)
+        self.equivalent = self.trace[-1]
+        self.peak = max([self.start, *self.trace])
+        self.answer = self.equivalent if self.task_type == 'equivalent' else self.peak
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, series=series, parallel=parallel, value=value)
             for index, ((series, parallel), value) in enumerate(zip(self.sections, self.trace), 1)
@@ -90,9 +97,11 @@ class ResistorLadderTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

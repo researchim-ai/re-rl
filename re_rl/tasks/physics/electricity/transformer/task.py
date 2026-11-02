@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class TransformerTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Трансформатор: напряжения, токи, КПД."""
 
@@ -54,6 +57,7 @@ class TransformerTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(N1=self.N1, N2=self.N2, I1=self.I1)
         return p.format(P1=self.P1, P2=self.P2)
 
+    @recorded_solver(('I1', 'N1', 'N2', 'P1', 'P2', 'U1', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["transformer"]["steps"]

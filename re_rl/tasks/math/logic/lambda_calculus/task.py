@@ -22,6 +22,9 @@ Term = Tuple
 _CAP = 120
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class LambdaCalculusTask(BaseMathTask):
     TASK_TYPE = "lambda_calculus"
     TASK_TYPES = ["beta_steps", texts.literal('literals.s10')]
@@ -170,6 +173,16 @@ class LambdaCalculusTask(BaseMathTask):
             return ((texts.t('s1', language, term=term)))
         return ((texts.t('s0', language, term=term)))
 
+    def _recompute_execution(self):
+        self._fresh = 0
+        if self.task_type == 'beta_steps':
+            self.nf, self.steps, converged = self._normalize(self.term)
+            if not converged:
+                raise ValueError('normalization_limit')
+        else:
+            self.is_nf = not self._has_redex(self.term)
+
+    @recorded_solver(('term', 'task_type'), derived=('_fresh', 'final_answer', 'is_nf', 'nf', 'steps'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type == "beta_steps":
             self.solution_steps = [
@@ -184,8 +197,7 @@ class LambdaCalculusTask(BaseMathTask):
             self.final_answer = (texts.t('s2', self.language) if self.is_nf else texts.t('s3', self.language))
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "beta_steps":
             return U.verify_int(prediction, int(self.steps))
         return U.verify_bool(prediction, self.is_nf)

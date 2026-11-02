@@ -42,8 +42,7 @@ class DecisionListTask(BaseMathTask):
         self.bits = [random.randint(0, 1) for _ in range(self.n)]
         self.rules = [(random.randint(0, 1), random.choice((-1, 1))) for _ in range(self.n)]
         self.default = random.choice((-1, 1))
-        self.label, self.fired = first_match(self.bits, self.rules, self.default)
-        self.answer = self.label if self.task_type == "label" else self.fired
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -55,6 +54,14 @@ class DecisionListTask(BaseMathTask):
         return texts.t(key, language, n=self.n, bits=bits, rules=rules, default=self.default)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.label, self.fired = first_match(self.bits, self.rules, self.default)
+        self.answer = self.label if self.task_type == 'label' else self.fired
+
+    def _solve_before_trace(self):
         steps = []
         chosen = False
         for index, ((required, label), bit) in enumerate(zip(self.rules, self.bits), 1):
@@ -70,9 +77,11 @@ class DecisionListTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

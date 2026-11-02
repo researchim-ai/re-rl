@@ -75,6 +75,14 @@ class HookLengthTask(BaseMathTask):
         return texts.t(key, language, n=self.n, shape=shape, k=self.k, fact=self.fact)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, row=row, column=column, hook=hook, product=product)
             for row, column, hook, product in self.cells
@@ -85,9 +93,11 @@ class HookLengthTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

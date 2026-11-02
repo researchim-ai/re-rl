@@ -4,6 +4,8 @@ texts = TaskTexts(__file__)
 # re_rl/tasks/physics/mechanics/atwood_machine_task.py
 
 import random
+import math
+from re_rl.tasks.execution_trace import ExecutionTrace
 from typing import Dict, Any, ClassVar
 
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
@@ -58,15 +60,18 @@ class AtwoodMachineTask(BaseMathTask):
         self._reasoning_mode = reasoning_mode
         self.task_type = task_type
         
-        # Генерируем массы (m1 > m2 для определённости)
-        self.m1 = m1 or round(random.uniform(*mass_range), 1)
-        self.m2 = m2 or round(random.uniform(mass_range[0], self.m1 * 0.9), 1)
-        if self.m1 < self.m2:
-            self.m1, self.m2 = self.m2, self.m1
-        
-        self.M_pulley = M_pulley or round(random.uniform(0.5, 5), 2)
-        self.R_pulley = R_pulley or round(random.uniform(0.05, 0.3), 2)
-        
+        if task_type not in self.TASK_TYPES:
+            raise ValueError('unknown_task_type')
+        def positive(value, default, allow_zero=False):
+            value = default() if value is None else value
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or (value < 0 if allow_zero else value <= 0):
+                raise ValueError('invalid_physical_parameter')
+            return value
+        self.m1 = positive(m1, lambda: round(random.uniform(*mass_range), 1))
+        self.m2 = positive(m2, lambda: round(random.uniform(*mass_range), 1))
+        self.M_pulley = positive(M_pulley, lambda: round(random.uniform(0.5, 5), 2), True)
+        self.R_pulley = positive(R_pulley, lambda: round(random.uniform(0.05, 0.3), 2))
+
         self.g = PHYSICS_CONSTANTS["g"]["value"]
         
         # Вычисляем
@@ -79,17 +84,13 @@ class AtwoodMachineTask(BaseMathTask):
         self.reasoning_mode = reasoning_mode
 
     def _calculate(self):
-        """Вычисляет ускорение и натяжение."""
-        if self.task_type == "basic":
-            # a = (m1 - m2)g / (m1 + m2)
-            self.acceleration = (self.m1 - self.m2) * self.g / (self.m1 + self.m2)
-            # T = 2*m1*m2*g / (m1 + m2)
-            self.tension = 2 * self.m1 * self.m2 * self.g / (self.m1 + self.m2)
-        else:
-            # С учётом момента инерции блока I = MR²/2
-            # a = (m1 - m2)g / (m1 + m2 + M/2)
-            self.acceleration = (self.m1 - self.m2) * self.g / (self.m1 + self.m2 + self.M_pulley / 2)
-            self.tension = self.m1 * (self.g - self.acceleration)
+        effective_mass = 0 if self.task_type == "basic" else self.M_pulley / 2
+        driving_force = (self.m1 - self.m2) * self.g
+        inertia = self.m1 + self.m2 + effective_mass
+        self.acceleration = driving_force / inertia
+        self.tension = self.m1 * (self.g - self.acceleration)
+        self.tension2 = self.m2 * (self.g + self.acceleration)
+        self.angular_acceleration = self.acceleration / self.R_pulley
 
     def _create_problem_text(self) -> str:
         templates = PROMPT_TEMPLATES["atwood_machine"]
@@ -112,22 +113,53 @@ class AtwoodMachineTask(BaseMathTask):
         return problem_text
 
     def solve(self):
-        self.solution_steps = []
-        
-        if self.reasoning_mode:
-            self.add_given({"m₁": self.m1, "m₂": self.m2, "g": self.g}, {"m₁": texts.t('s6', self.language), "m₂": texts.t('s7', self.language), "g": texts.t('s8', self.language)})
-            self.add_find("a, T", get_template(PROMPT_TEMPLATES["inline"], texts.t('s9', self.language), self.language, augment=False))
-            self.add_analysis(get_template(PROMPT_TEMPLATES["inline"], texts.t('s10', self.language), self.language, augment=False))
-        
-        self.add_formula("a = (m₁-m₂)g/(m₁+m₂)")
-        self.add_substitution(f"a = ({self.m1}-{self.m2})×{self.g}/({self.m1}+{self.m2})")
-        self.add_calculation(f"{(self.m1-self.m2)*self.g}/{self.m1+self.m2}", round(self.acceleration, 3), texts.t('s4', self.language))
-        
-        self.add_formula("T = 2m₁m₂g/(m₁+m₂)")
-        self.add_substitution(f"T = 2×{self.m1}×{self.m2}×{self.g}/({self.m1}+{self.m2})")
-        self.add_calculation(f"{2*self.m1*self.m2*self.g}/{self.m1+self.m2}", round(self.tension, 2), texts.t('s5', self.language))
-        
-        self.final_answer = texts.t('s1', self.language, v0=round(self.acceleration, 2), v1=round(self.tension, 2))
+        for field in ('acceleration', 'tension', 'tension2', 'angular_acceleration'):
+            self.__dict__.pop(field, None)
+        trace = ExecutionTrace()
+        trace.watch_object(self, ('acceleration', 'tension', 'tension2', 'angular_acceleration'))
+        trace.call(self._calculate)
+        if self.task_type == 'basic':
+            self.final_answer = texts.t('s1', self.language, v0=round(self.acceleration, 2), v1=round(self.tension, 2))
+        else:
+            self.final_answer = texts.t('massive_answer', self.language, a=round(self.acceleration, 2), t1=round(self.tension, 2), t2=round(self.tension2, 2))
+        inertia = self.m1 + self.m2 + (self.M_pulley / 2 if self.task_type != 'basic' else 0)
+        self.solution_steps = [
+            'm₁g − T₁ = m₁a; T₂ − m₂g = m₂a',
+            f'a = (({self.m1} − {self.m2}) × {self.g}) / {inertia} = {self.acceleration}',
+            f'T₁ = {self.m1} × ({self.g} − ({self.acceleration})) = {self.tension}',
+            f'T₂ = {self.m2} × ({self.g} + ({self.acceleration})) = {self.tension2}',
+        ]
+        if self.task_type != 'basic':
+            self.solution_steps.insert(1, f'I/R² = M/2 = {self.M_pulley}/2; T₁ − T₂ = (I/R²)a')
+        self.solution_steps.append(self.final_answer)
+        trace.finish(self, dict(task_type=self.task_type, m1=self.m1, m2=self.m2, M_pulley=self.M_pulley, R_pulley=self.R_pulley, g=self.g))
+
+    def verify(self, prediction):
+        import re
+        from re_rl.tasks.math._verify_utils import extract_answer_text
+        self.solve()
+        text = extract_answer_text(prediction).strip().replace('−', '-')
+        if len(text) > 4096:
+            return 0.0
+        number = r'([+-]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,3})?)'
+        unit_a = texts.literal('literals.answer_acceleration_unit')
+        unit_t = texts.literal('literals.answer_tension_unit')
+        if self.task_type == 'basic':
+            pattern = r'a\s*=\s*' + number + r'\s*' + unit_a + r'\s*[,;]\s*T\s*=\s*' + number + r'\s*' + unit_t
+            expected = [self.acceleration, self.tension]
+        else:
+            pattern = r'a\s*=\s*' + number + r'\s*' + unit_a + r'\s*[,;]\s*T(?:₁|1)\s*=\s*' + number + r'\s*' + unit_t + r'\s*[,;]\s*T(?:₂|2)\s*=\s*' + number + r'\s*' + unit_t
+            expected = [self.acceleration, self.tension, self.tension2]
+        match = re.fullmatch(pattern, text)
+        if match is None:
+            match = re.fullmatch(r'\s*[,; ]\s*'.join([number] * len(expected)), text)
+        if match is None:
+            return 0.0
+        try:
+            values = [float(v) for v in match.groups()]
+        except (ValueError, OverflowError):
+            return 0.0
+        return float(all(math.isfinite(v) and abs(v - round(e, 2)) <= 0.005000001 for v, e in zip(values, expected)))
 
     def get_task_type(self):
         return "atwood_machine"

@@ -26,6 +26,9 @@ def concordant_pairs(items: List[Tuple[int, int]]) -> int:
     return sum(1 for p in pos for n in neg if p > n)
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RankingAUCTask(BaseMathTask):
     TASK_TYPE = "ranking_auc"
     TASK_TYPES = ["concordant", "auc"]
@@ -72,6 +75,13 @@ class RankingAUCTask(BaseMathTask):
             ask = ((texts.t('s3', language, data=data)))
         return f"{rule} {ask}"
 
+    def _recompute_execution(self):
+        self.n_pos = sum(label for label, _ in self.items)
+        self.n_neg = len(self.items) - self.n_pos
+        self.pairs = concordant_pairs(self.items)
+        self.auc = Fraction(self.pairs, self.n_pos * self.n_neg)
+
+    @recorded_solver(('items', 'task_type'), derived=('n_pos', 'n_neg', 'pairs', 'auc', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         shown = fmt_fraction(self.auc)
         step = ((texts.t('s1', self.language, pairs=self.pairs, n_pos=self.n_pos, n_neg=self.n_neg, shown=shown)))
@@ -80,8 +90,7 @@ class RankingAUCTask(BaseMathTask):
         self.final_answer = ans
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "concordant":
             return U.verify_int(prediction, self.pairs)
         return verify_fraction(prediction, self.auc)

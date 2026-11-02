@@ -1,8 +1,8 @@
 {
   "text": {
     "s0": {
-      "ru": "R — среднее наград. δ_t = r_t - R + V_(t+1) - V_t. Оценок V на одну больше, чем наград, последняя — бутстрап. Шаги с 0. Ответ — целое или несократимая дробь.",
-      "en": "R is the mean of the rewards. δ_t = r_t - R + V_(t+1) - V_t. There is one more V than rewards; the last is the bootstrap. Steps start at 0. Answer with an integer or a reduced fraction."
+      "ru": "R — среднее наград. δ_t = r_t - R + V_(t+1) - V_t. Оценок V на одну больше, чем наград, последняя — бутстрап. Шаги с 0. Ответ — целое или несократимая дробь. Здесь R — среднее конечного опубликованного списка наград, а не оценка предела средней награды бесконечной марковской цепи. V — заданные фиксированные оценки; они не обновляются этой задачей.",
+      "en": "R is the mean of the rewards. δ_t = r_t - R + V_(t+1) - V_t. There is one more V than rewards; the last is the bootstrap. Steps start at 0. Answer with an integer or a reduced fraction. Here R is the mean of the published finite reward list, not the limiting average reward of an infinite Markov chain. V are supplied fixed estimates; this task does not update them."
     },
     "s1": {
       "ru": "Награды: {rewards}. Оценки V: {values}.",

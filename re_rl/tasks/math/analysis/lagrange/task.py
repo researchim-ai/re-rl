@@ -97,6 +97,14 @@ class LagrangeInterpolationTask(BaseMathTask):
         return ((texts.t('s0', language, pts=pts, degree=self.degree, xq=self.xq)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         shown = ", ".join(f"{t.numerator}/{t.denominator}" if t.denominator != 1 else str(t.numerator)
                           for t in self.terms)
         self.solution_steps = [
@@ -107,9 +115,11 @@ class LagrangeInterpolationTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, int(self.answer))
+        return verify_scalar(prediction,int(self.answer),self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

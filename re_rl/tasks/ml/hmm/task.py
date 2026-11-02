@@ -70,6 +70,9 @@ def viterbi_path(start: Sequence[Fraction], trans: Sequence[Sequence[Fraction]],
     return path
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class HmmDecodeTask(BaseMathTask):
     TASK_TYPE = "hmm_decode"
     TASK_TYPES = ["likelihood", "path"]
@@ -121,6 +124,7 @@ class HmmDecodeTask(BaseMathTask):
             ask = ((texts.t('s3', language)))
         return f"{rule} {ask}"
 
+    @recorded_solver(('task_type', 'n_states', 'start', 'trans', 'emit', 'observations'), derived=('likelihood', 'path', 'final_answer'))
     def solve(self):
         steps = []
         alpha = [
@@ -166,6 +170,8 @@ class HmmDecodeTask(BaseMathTask):
                 "s7", self.language, t=time + 1, row=self._row(scores),
                 prev=", ".join(str(item) for item in back),
             ))
+        self.likelihood = sum(alpha, Fraction(0))
+        self.path = [state + 1 for state in viterbi_path(self.start, self.trans, self.emit, self.observations)]
         path = ", ".join(map(str, self.path))
         shown = fmt_fraction(self.likelihood) if self.task_type == "likelihood" else path
         steps.append(texts.t("s1", self.language, v0=fmt_fraction(self.likelihood), path=path))
@@ -174,8 +180,7 @@ class HmmDecodeTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "path":
             return U.verify_int_sequence(prediction, self.path)
         return verify_fraction(prediction, self.likelihood)

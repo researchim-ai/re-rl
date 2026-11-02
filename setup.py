@@ -24,6 +24,7 @@ setup(
     description='Библиотека для генерации искусственных задач для обучения LLM с использованием reasoning RL',
     author='Tokarev Igor (Researchim AI)',
     packages=find_packages(),
+    package_data={'': ['*.json']},
     install_requires=read_requirements(),
     classifiers=[
          'Programming Language :: Python :: 3',

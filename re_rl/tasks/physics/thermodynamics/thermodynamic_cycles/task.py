@@ -10,6 +10,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ThermodynamicCyclesTask(BaseMathTask):
     """
     Задачи на термодинамические циклы.
@@ -58,6 +61,7 @@ class ThermodynamicCyclesTask(BaseMathTask):
             text += t["problem"]["refrigerator_cop"][self.language].format(T1=self.T1, T2=self.T2)
         return text
 
+    @recorded_solver(('Q1', 'T1', 'T2', 'eta', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["thermodynamic_cycles"]
         steps = []

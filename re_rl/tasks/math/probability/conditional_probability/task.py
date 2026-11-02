@@ -66,6 +66,17 @@ class ConditionalProbabilityTask(BaseMathTask):
                 f"P(B|¬A) = {self.p_b_na}.")
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["conditional_probability"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = str(self._ans)
@@ -74,13 +85,9 @@ class ConditionalProbabilityTask(BaseMathTask):
         )
         self.final_answer = result
 
-    def verify(self, prediction: str) -> float:
-        from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
-
-        if self.final_answer is None:
-            self.solve()
-        nums = extract_numbers(extract_answer_text(prediction))
-        return 1.0 if numbers_match(nums[-1:], [float(self._ans)], tol=1e-3) else 0.0
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(

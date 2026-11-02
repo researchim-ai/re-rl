@@ -68,10 +68,7 @@ class KnockLineTask(BaseMathTask):
             total = left + right
             speed = 2 * left * speed // total
             self.masses.append(right)
-        self.trace = knock_trace(self.masses, self.speed)
-        self.passed = self.trace[-1][0]
-        self.recoil = self.trace[-1][1]
-        self.answer = self.passed if self.task_type == "passed" else self.recoil
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -84,6 +81,16 @@ class KnockLineTask(BaseMathTask):
         return texts.t(key, language, n=self.n, speed=self.speed, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = knock_trace(self.masses, self.speed)
+        self.passed = self.trace[-1][0]
+        self.recoil = self.trace[-1][1]
+        self.answer = self.passed if self.task_type == 'passed' else self.recoil
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, passed=passed, recoil=recoil)
             for index, (passed, recoil) in enumerate(self.trace, 1)
@@ -93,9 +100,11 @@ class KnockLineTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

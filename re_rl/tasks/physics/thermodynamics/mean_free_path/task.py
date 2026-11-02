@@ -16,6 +16,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MeanFreePathTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """λ = k_B·T/(√2·π·d²·P); n = P/(k_B·T); z = v/λ."""
 
@@ -61,6 +64,7 @@ class MeanFreePathTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(P=self.P, T=self.T)
         return p.format(v=self.v, lam=fmt(self.lam))
 
+    @recorded_solver(('P', 'T', 'd', 'lam', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES[texts.t('s6', self.language)]["steps"]

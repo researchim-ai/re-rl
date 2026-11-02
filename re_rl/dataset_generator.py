@@ -111,6 +111,9 @@ class DatasetGenerator:
         )
         if include_cot and task_data.get("solution_steps"):
             steps_text = "\n".join(task_data["solution_steps"])
+            last_step = task_data['solution_steps'][-1].strip()
+            if last_step in (str(final_ans).strip(), texts.common('answer_line', language, answer=final_ans).strip()):
+                return steps_text
             if already_has_prefix:
                 return f"{steps_text}\n\n{final_ans}"
             return f"{steps_text}\n\n{(texts.t('s1', language))} {final_ans}"
@@ -118,6 +121,51 @@ class DatasetGenerator:
             return str(final_ans)
         return f"{(texts.t('s0', language))} {final_ans}"
     
+    @staticmethod
+    def format_sft_record(task_data, language="ru", include_cot=True,
+                          reasoning_mode=False, output_format="text"):
+        """Format an existing solved instance exactly as the SFT dataset exporter."""
+        key = {(True, 'ru'): 's16', (True, 'en'): 's17', (False, 'ru'): 's18', (False, 'en'): 's19'}[(bool(reasoning_mode), language)]
+        if output_format == 'latex' and not reasoning_mode:
+            key = {'ru': 's20', 'en': 's21'}[language]
+        return dict(
+            instruction=texts.t(key, language),
+            input=DatasetGenerator._clean_problem_text(task_data['problem']),
+            output=DatasetGenerator._build_sft_output(task_data, language, include_cot, reasoning_mode),
+            metadata=dict(task_type=task_data['task_type'], difficulty=task_data['difficulty'],
+                          language=language, output_format=output_format, reasoning_mode=reasoning_mode),
+        )
+
+    @staticmethod
+    def format_chat_record(sft_record):
+        return dict(messages=[dict(role='system', content=sft_record['instruction']),
+                              dict(role='user', content=sft_record['input']),
+                              dict(role='assistant', content=sft_record['output'])],
+                    metadata=sft_record.get('metadata', {}))
+
+    @staticmethod
+    def format_grpo_record(task_data, language="ru", include_cot_in_reference=False,
+                           reasoning_mode=True, output_format="text"):
+        return dict(
+            question=DatasetGenerator._clean_problem_text(task_data['problem']),
+            answer=DatasetGenerator._build_sft_output(task_data, language, include_cot_in_reference, reasoning_mode),
+            task_type=task_data['task_type'], difficulty=task_data['difficulty'], language=language,
+            metadata=dict(task_type=task_data['task_type'], difficulty=task_data['difficulty'],
+                          language=language, output_format=output_format, reasoning_mode=reasoning_mode,
+                          **{texts.t('s35', language): str(task_data['final_answer'])}),
+        )
+
+    @staticmethod
+    def format_vlm_record(task_data, image, language="ru", include_cot=True,
+                          reasoning_mode=True, image_token="<image>"):
+        return dict(instruction=texts.t({'ru': 's10', 'en': 's11'}[language], language),
+                    image=image,
+                    input=f"{image_token}\n{DatasetGenerator._clean_problem_text(task_data['problem'])}",
+                    output=DatasetGenerator._build_sft_output(task_data, language, include_cot, reasoning_mode),
+                    metadata=dict(task_type=task_data['task_type'], difficulty=task_data['difficulty'],
+                                  language=language, reasoning_mode=reasoning_mode,
+                                  **{texts.t('s36', language): str(task_data['final_answer'])}))
+
     def generate_single_task(
         self,
         task_type: str,
@@ -253,25 +301,6 @@ class DatasetGenerator:
         if difficulties is None:
             difficulties = list(range(1, 11))
         
-        # Инструкции на разных языках
-        if reasoning_mode:
-            instructions = {
-                "ru": texts.t('s16', language),
-                "en": texts.t('s17', language),
-            }
-        else:
-            instructions = {
-                "ru": texts.t('s18', language),
-                "en": texts.t('s19', language),
-            }
-        
-        # Дополнение для LaTeX формата
-        if output_format == "latex" and not reasoning_mode:
-            instructions = {
-                "ru": texts.t('s20', language),
-                "en": texts.t('s21', language),
-            }
-        
         dataset = []
         max_attempts = max(num_samples * 20, len(task_types) * 10)
         attempts = range(max_attempts)
@@ -303,27 +332,10 @@ class DatasetGenerator:
             except Exception:
                 continue
 
-            clean_input = self._clean_problem_text(task_data["problem"])
-            output = self._build_sft_output(
-                task_data=task_data,
-                language=language,
-                include_cot=include_cot,
-                reasoning_mode=reasoning_mode,
-            )
-            dataset.append(
-                {
-                    "instruction": instructions[language],
-                    "input": clean_input,
-                    "output": output,
-                    "metadata": {
-                        "task_type": task_type,
-                        "difficulty": difficulty,
-                        "language": language,
-                        "output_format": output_format,
-                        "reasoning_mode": reasoning_mode,
-                    },
-                }
-            )
+            dataset.append(self.format_sft_record(
+                task_data, language=language, include_cot=include_cot,
+                reasoning_mode=reasoning_mode, output_format=output_format,
+            ))
 
         random.shuffle(dataset)
         return dataset[:num_samples]
@@ -357,14 +369,8 @@ class DatasetGenerator:
         
         chat_data = []
         for item in sft_data:
-            chat_data.append({
-                "messages": [
-                    {"role": "system", "content": item["instruction"]},
-                    {"role": "user", "content": item["input"]},
-                    {"role": "assistant", "content": item["output"]}
-                ],
-                "metadata": item.get("metadata", {})
-            })
+            chat_data.append(self.format_chat_record(item))
+
         
         return chat_data
 
@@ -453,31 +459,10 @@ class DatasetGenerator:
             except Exception:
                 continue
 
-            question = self._clean_problem_text(task_data["problem"])
-            answer = self._build_sft_output(
-                task_data=task_data,
-                language=language,
-                include_cot=include_cot_in_reference,
-                reasoning_mode=reasoning_mode,
-            )
-
-            dataset.append(
-                {
-                    "question": question,
-                    "answer": answer,
-                    "task_type": task_type,
-                    "difficulty": difficulty,
-                    "language": language,
-                    "metadata": {
-                        "task_type": task_type,
-                        "difficulty": difficulty,
-                        "language": language,
-                        "output_format": output_format,
-                        "reasoning_mode": reasoning_mode,
-                        texts.t('s35', language): str(task_data["final_answer"]),
-                    },
-                }
-            )
+            dataset.append(self.format_grpo_record(
+                task_data, language=language, include_cot_in_reference=include_cot_in_reference,
+                reasoning_mode=reasoning_mode, output_format=output_format,
+            ))
 
         return dataset
     
@@ -522,11 +507,6 @@ class DatasetGenerator:
         img_root = self.output_dir / image_dir
         img_root.mkdir(parents=True, exist_ok=True)
 
-        instructions = {
-            "ru": texts.t('s10', language),
-            "en": texts.t('s11', language),
-        }
-
         dataset: List[Dict[str, Any]] = []
         max_attempts = max(num_samples * 20, len(task_types) * 10)
         attempts = range(max_attempts)
@@ -548,29 +528,11 @@ class DatasetGenerator:
             except Exception:
                 continue
 
-            output = self._build_sft_output(
-                task_data={"final_answer": result["final_answer"],
-                           "solution_steps": result.get("solution_steps", [])},
-                language=language,
-                include_cot=include_cot,
-                reasoning_mode=reasoning_mode,
-            )
-            problem = self._clean_problem_text(result["problem"])
-            dataset.append(
-                {
-                    "instruction": instructions[language],
-                    "image": rel_path,
-                    "input": f"{image_token}\n{problem}",
-                    "output": output,
-                    "metadata": {
-                        "task_type": task_type,
-                        "difficulty": difficulty,
-                        "language": language,
-                        "reasoning_mode": reasoning_mode,
-                        texts.t('s36', language): str(result["final_answer"]),
-                    },
-                }
-            )
+            dataset.append(self.format_vlm_record(
+                dict(result, task_type=task_type, difficulty=difficulty), rel_path,
+                language=language, include_cot=include_cot, reasoning_mode=reasoning_mode,
+                image_token=image_token,
+            ))
 
         random.shuffle(dataset)
         return dataset[:num_samples]

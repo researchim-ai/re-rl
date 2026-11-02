@@ -15,6 +15,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PairProductionTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Порог E = 2·m_e·c² ≈ 1.022 МэВ; λ = h/(2·m_e·c); KE = E − 2·m_e·c²."""
 
@@ -52,6 +55,7 @@ class PairProductionTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(E=self.E)
         return p
 
+    @recorded_solver(('E', 'MEV_J', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["pair_production"]["steps"]

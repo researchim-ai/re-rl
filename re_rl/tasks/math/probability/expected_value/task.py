@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ExpectedValueTask(BaseMathTask):
     """Найти E[X] дискретной случайной величины (точный расчёт)."""
 
@@ -64,7 +67,15 @@ class ExpectedValueTask(BaseMathTask):
     def _probs_str(self) -> str:
         return ", ".join(f"{w}/{self.total}" for w in self.weights)
 
+    def _recompute_execution(self):
+        self.total = sum(self.weights)
+        self._ev = sum(Fraction(v * w, self.total) for v, w in zip(self.values, self.weights))
+
+    @recorded_solver(('values', 'weights'), derived=('_ev', 'final_answer', 'total'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["expected_value"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = str(self._ev)
@@ -76,8 +87,7 @@ class ExpectedValueTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         nums = extract_numbers(extract_answer_text(prediction))
         return 1.0 if numbers_match(nums[-1:], [float(self._ev)]) else 0.0
 

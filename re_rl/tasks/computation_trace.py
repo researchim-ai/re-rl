@@ -51,3 +51,5 @@ class ExactTrace:
             task.solution_steps.append(texts.t('operation', task.language, label=event['label'], expression=expression, result=event['result']))
         task.final_answer = str(answer)
         task.solution_steps.append(texts.common('answer_line', task.language, answer=task.final_answer))
+        from re_rl.tasks.training_solutions import apply
+        apply(task)

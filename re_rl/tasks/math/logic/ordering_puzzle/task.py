@@ -20,6 +20,9 @@ _NAMES = [texts.literal('literals.s9'), texts.literal('literals.s10'), texts.lit
 _NAMES_EN = ["Anna", "Boris", "Vera", "Gleb", "Dina", "Egor", "Jane", "Igor"]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class OrderingPuzzleTask(BaseMathTask):
     TASK_TYPE = "ordering_puzzle"
 
@@ -116,6 +119,19 @@ class OrderingPuzzleTask(BaseMathTask):
         tail = ((texts.t('s2', language)))
         return head + body + tail
 
+    def _recompute_execution(self):
+        self.n = len(self.names)
+        solutions = []
+        for candidate in permutations(self.names):
+            if all(self._clue_holds(candidate, clue) for clue in self.clues):
+                solutions.append(list(candidate))
+                if len(solutions) > 1:
+                    raise ValueError('ambiguous_clues')
+        if not solutions:
+            raise ValueError('inconsistent_clues')
+        self.true_order = solutions[0]
+
+    @recorded_solver(('names', 'clues'), derived=('final_answer', 'true_order'), prepare='_recompute_execution')
     def solve(self):
         self.solution_steps = [
             ((texts.t('s7', self.language))),
@@ -124,8 +140,7 @@ class OrderingPuzzleTask(BaseMathTask):
         self.final_answer = ", ".join(self.true_order)
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         seq = U.extract_name_sequence(prediction, self.names)
         return 1.0 if seq == self.true_order else 0.0
 

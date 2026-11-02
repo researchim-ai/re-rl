@@ -16,6 +16,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ElasticChainTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """v_k = v₀·Π 2·m_{i−1}/(m_{i−1}+m_i) для лобовых упругих ударов."""
 
@@ -71,6 +74,7 @@ class ElasticChainTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(m0=self.m0, v0=self.v0, masses=masses_str)
         return p.format(m0=self.m0, v0=self.v0, masses=masses_str, k=self.k)
 
+    @recorded_solver(('k', 'm0', 'masses', 'task_type', 'v0'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["elastic_chain"]["steps"]

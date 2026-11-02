@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 from re_rl.tasks.math.logic.games2_shared.base import _GameBase, _PHI
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CombinatorialGamesTask(_GameBase):
     TASK_TYPE = "combinatorial_games"
     TASK_TYPES = ["misere_nim", "wythoff", "subtraction_move", "chomp"]
@@ -78,6 +81,28 @@ class CombinatorialGamesTask(_GameBase):
         moves = ", ".join(map(str, self.moves))
         return ((texts.t('s0', language, heap=self.heap, moves=moves)))
 
+    def _recompute_execution(self):
+        if self.subtype == 'misere_nim':
+            total = 0
+            for heap in self.heaps:
+                total ^= heap
+            self.first_wins = len(self.heaps)%2 == 0 if max(self.heaps) <= 1 else total != 0
+        elif self.subtype == 'wythoff':
+            lo, hi = min(self.a,self.b), max(self.a,self.b)
+            self.first_wins = lo != int((hi-lo)*_PHI)
+        elif self.subtype == 'chomp':
+            self.first_wins = not(self.rows == 1 and self.cols == 1)
+        else:
+            self.win = [False]*(self.heap+1)
+            for heap in range(1,self.heap+1):
+                for move in self.moves:
+                    if move <= heap and not self.win[heap-move]:
+                        self.win[heap] = True
+                        break
+            self.is_winning = self.win[self.heap]
+            self.answer_move = next((m for m in self.moves if m <= self.heap and not self.win[self.heap-m]),0)
+
+    @recorded_solver(('heaps', 'a', 'b', 'rows', 'cols', 'heap', 'moves', 'subtype'), derived=('answer_move', 'final_answer', 'first_wins', 'is_winning', 'win'), prepare='_recompute_execution')
     def solve(self):
         if self.subtype == "subtraction_move":
             if self.is_winning:
@@ -98,8 +123,7 @@ class CombinatorialGamesTask(_GameBase):
         self.final_answer = winner
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.subtype == "subtraction_move":
             m = U.last_int(prediction)
             if m is None:

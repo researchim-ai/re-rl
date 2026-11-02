@@ -10,6 +10,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PhaseTransitionsTask(BaseMathTask):
     """Задачи на фазовые переходы."""
     
@@ -61,6 +64,7 @@ class PhaseTransitionsTask(BaseMathTask):
             )
         return text
 
+    @recorded_solver(('T1', 'T2', 'm', 'substance', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["phase_transitions"]
         s = self.SUBSTANCES[self.substance]

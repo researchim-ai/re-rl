@@ -64,12 +64,9 @@ class RgsRankTask(BaseMathTask):
         self.word = [0]
         for _ in range(self.n - 1):
             self.word.append(random.randint(0, max(self.word) + 1))
-        self.table, self.cells = growth_table(self.n)
-        self.rank, self.parts = rank_parts(self.word, self.table)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n - 1)
-        self.part = self.parts[self.k - 1][3]
-        assert self.rank == int(RGS_rank(self.word))
-        self.answer = self.rank if self.task_type == "rank" else self.part
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -80,6 +77,23 @@ class RgsRankTask(BaseMathTask):
         return texts.t(key, language, n=self.n, word=word, k=self.k, size=self.n + 1, last=self.n - 1)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.table, self.cells = growth_table(self.n)
+        self.rank, self.parts = rank_parts(self.word, self.table)
+
+    def _recompute_stage_2(self):
+        self.part = self.parts[self.k - 1][3]
+        assert self.rank == int(RGS_rank(self.word))
+        self.answer = self.rank if self.task_type == 'rank' else self.part
+
+    def _solve_before_trace(self):
         steps = [texts.t("s2", self.language, size=self.n + 1)]
         steps.extend(
             texts.t("s3", self.language, i=row, j=column, value=value)
@@ -97,9 +111,11 @@ class RgsRankTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

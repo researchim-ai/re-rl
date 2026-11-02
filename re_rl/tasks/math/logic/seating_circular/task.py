@@ -10,6 +10,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 from re_rl.tasks.math.logic.deduction2_shared.base import _DedBase, _NAMES, _NAMES_EN
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SeatingCircularTask(_DedBase):
     TASK_TYPE = "seating_circular"
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {
@@ -99,6 +102,17 @@ class SeatingCircularTask(_DedBase):
         q = ((texts.t('s2', language, query=self.query)))
         return head + body + q
 
+    def _recompute_execution(self):
+        answers = set()
+        for candidate in permutations(self.people[1:]):
+            order = [self.people[0]] + list(candidate)
+            if all(self._clue_ok(clue, order) for clue in self.clues):
+                answers.add(frozenset(self._neighbors(order, self.query)))
+        if len(answers) != 1:
+            raise ValueError('ambiguous_neighbors')
+        self.answer_neighbors = set(next(iter(answers)))
+
+    @recorded_solver(('people', 'clues', 'query'), derived=('answer_neighbors', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         nb = ", ".join(sorted(self.answer_neighbors))
         self.solution_steps = [
@@ -108,7 +122,6 @@ class SeatingCircularTask(_DedBase):
         self.final_answer = nb
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         found = set(U.extract_name_sequence(prediction, self.people))
         return 1.0 if self.answer_neighbors.issubset(found) and self.query not in found else 0.0

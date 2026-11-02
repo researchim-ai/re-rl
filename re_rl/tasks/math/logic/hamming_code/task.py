@@ -99,6 +99,14 @@ class HammingCodeTask(BaseMathTask):
         return f"{head} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         if self.task_type == "distance":
             diff = [str(i + 1) for i, (x, y) in enumerate(zip(self.a, self.b)) if x != y]
             where = (", ".join(diff) if diff else ((texts.t('s5', self.language))))
@@ -118,17 +126,9 @@ class HammingCodeTask(BaseMathTask):
             self.final_answer = str(self.answer)
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.final_answer)))]
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        if self.task_type == "encode":
-            txt = U.clean(prediction).replace(" ", "").replace("_", "")
-            runs = re.findall(r"[01]+", txt)
-            if not runs:
-                return 0.0
-            cand = max(runs, key=len)
-            return 1.0 if cand == self.answer else 0.0
-        return U.verify_int(prediction, int(self.answer))
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

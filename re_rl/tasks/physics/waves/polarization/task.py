@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PolarizationTask(BaseMathTask):
     """Задачи на поляризацию света."""
     
@@ -44,6 +47,7 @@ class PolarizationTask(BaseMathTask):
             text += t["problem"]["two_polarizers"][self.language].format(I0=self.I0, angle=self.angle)
         return text
 
+    @recorded_solver(('I0', 'angle', 'n', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["polarization"]
         steps = []

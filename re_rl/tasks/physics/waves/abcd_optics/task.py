@@ -24,6 +24,9 @@ def _matmul(a: Matrix, b: Matrix) -> Matrix:
     ]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ABCDOpticsTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Матрица системы M = M_n·…·M_1; f = −1/C; изображение при B_total = 0."""
 
@@ -107,6 +110,7 @@ class ABCDOpticsTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(elements=elems)
         return p.format(elements=elems, s=self.s)
 
+    @recorded_solver(('elements', 's', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["abcd_optics"]["steps"]

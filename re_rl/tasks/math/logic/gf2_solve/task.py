@@ -88,6 +88,14 @@ class Gf2SolveTask(BaseMathTask):
         return texts.t(key, language, n=self.n, equations=", ".join(lines), k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         steps = []
         for index, ((earlier, rhs), bit) in enumerate(zip(self.equations, self.values), 1):
             body = "+".join(str(item + 1) for item in earlier) if earlier else "0"
@@ -97,9 +105,11 @@ class Gf2SolveTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

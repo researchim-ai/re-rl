@@ -11,6 +11,14 @@
     "s2": {
       "ru": "no_unique_solution",
       "en": "no_unique_solution"
+    },
+    "inconsistent_system": {
+      "ru": "Система несовместна: решений нет.",
+      "en": "The system is inconsistent: no solutions."
+    },
+    "underdetermined_system": {
+      "ru": "Бесконечно много решений.",
+      "en": "Infinitely many solutions."
     }
   },
   "prompt": {

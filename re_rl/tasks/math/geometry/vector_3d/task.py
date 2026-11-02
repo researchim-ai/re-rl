@@ -23,6 +23,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class Vector3DTask(BaseMathTask):
     """Генератор задач по векторам в 3D."""
 
@@ -151,6 +154,7 @@ class Vector3DTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('plane_coeffs', 'point', 'task_type', 'vector_a', 'vector_b', 'vector_c'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

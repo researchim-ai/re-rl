@@ -14,6 +14,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ModularInverseTask(BaseMathTask):
     """Найти a⁻¹ (mod m)."""
 
@@ -57,7 +60,22 @@ class ModularInverseTask(BaseMathTask):
                 break
         self._inv = pow(self.a, -1, self.m)
 
+    def _recompute_execution(self):
+        old_r, r = self.a, self.m
+        old_s, s = 1, 0
+        while r:
+            quotient = old_r // r
+            old_r, r = r, old_r - quotient*r
+            old_s, s = s, old_s - quotient*s
+        if old_r != 1:
+            raise ValueError('noninvertible')
+        self._inv = old_s % self.m
+
+    @recorded_solver(('a', 'm'), derived=('_inv', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["modular_inverse"]
         self.solution_steps.append(
             get_template(section, "step_setup", self.language, augment=False, a=self.a, m=self.m)
@@ -71,8 +89,7 @@ class ModularInverseTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction).replace("−", "-")
         nums = re.findall(r"-?\d+", text)
         if not nums:

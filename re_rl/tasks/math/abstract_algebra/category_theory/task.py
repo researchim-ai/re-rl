@@ -9,9 +9,14 @@ CategoryTheoryTask — задачи по теории категорий.
 """
 
 import random
+from re_rl.tasks.i18n import TaskTexts
+texts = TaskTexts(__file__)
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import List, Dict, Any
+
+
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class CategoryTheoryTask(BaseMathTask):
@@ -76,7 +81,9 @@ class CategoryTheoryTask(BaseMathTask):
             {'name': 'h', 'source': 'B', 'target': 'D'},
             {'name': 'k', 'source': 'C', 'target': 'D'}
         ]
-        self.is_commutative = random.choice([True, False])
+        self.mapping_domain = list(range(4))
+        for morphism in self.morphisms:
+            morphism['mapping'] = [random.randrange(4) for _ in self.mapping_domain]
 
     def _create_problem_description(self) -> str:
         """Создаёт текст задачи."""
@@ -92,8 +99,23 @@ class CategoryTheoryTask(BaseMathTask):
         else:
             template = templates.get("commutative_diagram", {}).get(self.language, "")
         
-        return template.format(morphisms=morphism_descs)
+        description = template.format(morphisms=morphism_descs)
+        if self.task_type == 'commutative_diagram':
+            description += '\n' + texts.t('finite_maps', self.language, domain=self.mapping_domain, mappings={m['name']: m['mapping'] for m in self.morphisms})
+        return description
 
+    def _recompute_execution(self):
+        if self.task_type == 'commutative_diagram':
+            maps = {m['name']: m['mapping'] for m in self.morphisms}
+            self.is_commutative = True
+            for element in self.mapping_domain:
+                left = maps['h'][maps['f'][element]]
+                right = maps['k'][maps['g'][element]]
+                if left != right:
+                    self.is_commutative = False
+                    break
+
+    @recorded_solver(('task_type', 'morphisms', 'mapping_domain'), derived=('is_commutative', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -107,7 +129,16 @@ class CategoryTheoryTask(BaseMathTask):
 
     def _solve_composition(self, templates):
         """Решает задачу на композицию морфизмов."""
-        self.final_answer = "h ∘ g ∘ f: A → D"
+        chain = self.morphisms
+        source = chain[0]['source']
+        target = source
+        names = []
+        for morphism in chain:
+            if morphism['source'] != target:
+                raise ValueError('noncomposable_morphisms')
+            target = morphism['target']
+            names.append(morphism['name'])
+        self.final_answer = ' ∘ '.join(reversed(names)) + ': ' + source + ' → ' + target
         
         step1 = templates.get("identify_domains", {}).get(self.language, "")
         self.solution_steps.append(step1)

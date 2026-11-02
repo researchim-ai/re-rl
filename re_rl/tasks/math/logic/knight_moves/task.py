@@ -105,6 +105,14 @@ class KnightMovesTask(BaseMathTask):
         return ((texts.t('s0', language, a=a, b=b)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         shown = " -> ".join(square_name(sq) for sq in self.path)
         if {"ru": True, "en": False}.get(self.language, False):
             n = self.answer
@@ -125,9 +133,11 @@ class KnightMovesTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, int(self.answer))
+        return verify_scalar(prediction,int(self.answer),self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

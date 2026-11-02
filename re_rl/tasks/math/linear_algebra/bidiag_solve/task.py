@@ -59,10 +59,7 @@ class BidiagSolveTask(BaseMathTask):
         self.rhs = [self.diag[0] * planted[0]]
         for index in range(1, self.n):
             self.rhs.append(self.sub[index - 1] * planted[index - 1] + self.diag[index] * planted[index])
-        self.trace = bidiag_trace(self.diag, self.sub, self.rhs)
-        self.tail = self.trace[-1][0]
-        self.total = sum(value for value, _numer in self.trace)
-        self.answer = self.tail if self.task_type == "tail" else self.total
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -78,6 +75,16 @@ class BidiagSolveTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = bidiag_trace(self.diag, self.sub, self.rhs)
+        self.tail = self.trace[-1][0]
+        self.total = sum((value for value, _numer in self.trace))
+        self.answer = self.tail if self.task_type == 'tail' else self.total
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, k=index, val=val, num=num)
             for index, (val, num) in enumerate(self.trace, 1)
@@ -87,9 +94,11 @@ class BidiagSolveTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

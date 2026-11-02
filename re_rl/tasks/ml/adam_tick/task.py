@@ -38,13 +38,18 @@ class AdamTickTask(BaseMathTask):
     }
 
     def __init__(self, task_type: str = None, language="ru", detail_level=3, difficulty=5,
-                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, **kwargs):
+                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, start=None, gradients=None, **kwargs):
         p = self._interpolate_difficulty(difficulty)
-        self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
+        selected=random.choice(self.TASK_TYPES) if task_type is None else task_type
+        if not isinstance(selected,str):raise ValueError("invalid_task_type")
+        self.task_type=selected.lower()
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.start = random.randint(-3, 3)
-        self.gradients = [random.randint(-3, 4) for _ in range(self.n)]
+        self.start = random.randint(-3, 3) if start is None else start
+        self.gradients = [random.randint(-3, 4) for _ in range(self.n)] if gradients is None else gradients
+        self.n=len(self.gradients) if isinstance(self.gradients,(list,tuple)) else 0
+        from re_rl.tasks.agent_step_models import validate
+        validate(self)
         self.trace = adam_trace(self.start, self.gradients)
         self.weight = self.trace[-1][0]
         self.moment = self.trace[-1][1]
@@ -59,6 +64,10 @@ class AdamTickTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, gradients=shown)
 
     def solve(self):
+        from re_rl.tasks.agent_step_models import solve
+        solve(self)
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, grad=grad, weight=weight, moment=moment, square=square)
             for index, (grad, (weight, moment, square)) in enumerate(zip(self.gradients, self.trace), 1)
@@ -67,10 +76,9 @@ class AdamTickTask(BaseMathTask):
         self.solution_steps = steps
         self.final_answer = str(self.answer)
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        return U.verify_int(prediction, self.answer)
+    def verify(self,prediction):
+        from re_rl.tasks.agent_step_models import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

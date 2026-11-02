@@ -208,10 +208,21 @@ class LeanProofTask(BaseMathTask):
         if not self.proof:
             raise ValueError(texts.t('s4', self.language))
         
-        # Парсим тактики как шаги решения
-        self.solution_steps = self._parse_proof_to_steps(self.proof)
+        from ..lean_execution import check_proof
+        checked = check_proof(self.theorem_statement, self.proof)
+        self.proof_validation = checked['status']
+        self.computation_inputs = {'theorem_statement': self.theorem_statement}
+        self.algorithm_trace = checked['events']
         self.final_answer = self.proof
-        
+        if checked['status'] == 'rejected':
+            raise ValueError(('lean_proof_rejected', checked.get('errors', [])))
+        if checked['status'] == 'verified':
+            self.solution_steps = [texts.t('kernel_goal', self.language, goals=event['goals'])
+                                   for event in self.algorithm_trace]
+            self.solution_steps.append(texts.t('kernel_checked', self.language))
+        else:
+            self.solution_steps = self._parse_proof_to_steps(self.proof)
+
         # Добавляем объяснения из шаблона
         if self._template:
             lang = self.language if self.language in self._template.natural_proof else "en"
@@ -228,8 +239,7 @@ class LeanProofTask(BaseMathTask):
             proof = prover.generate_whole_proof(self.theorem_statement)
             
             self.proof = proof
-            self.solution_steps = self._parse_proof_to_steps(proof)
-            self.final_answer = proof
+            self._solve_from_template()
             
         except ImportError:
             # Fallback к шаблону
@@ -290,6 +300,9 @@ class LeanProofTask(BaseMathTask):
             "theorem_name": self.theorem_name,
         }
         
+        result.update(algorithm_trace=getattr(self, 'algorithm_trace', []),
+                      computation_inputs=getattr(self, 'computation_inputs', {}),
+                      proof_validation=getattr(self, 'proof_validation', 'unavailable'))
         if self.explanation_steps:
             result["explanations"] = self.explanation_steps
         

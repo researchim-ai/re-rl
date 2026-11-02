@@ -18,6 +18,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+from .search import find_expression
+
+
 class Countdown24Task(BaseMathTask):
     TASK_TYPE = "countdown_24"
 
@@ -79,7 +83,9 @@ class Countdown24Task(BaseMathTask):
         nums = ", ".join(str(v) for v in self.numbers)
         return ((texts.t('s0', language, nums=nums, target=self.target)))
 
+    @recorded_solver(('numbers', 'target'), derived=('expr', 'final_answer'))
     def solve(self):
+        self.expr = find_expression(self.numbers, self.target)
         self.solution_steps = [
             ((texts.t('s1', self.language))),
             ((texts.t('s2', self.language, expr=self.expr, target=self.target))),

@@ -24,6 +24,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class StatisticsTask(BaseMathTask):
     """Генератор задач по статистике."""
     
@@ -173,6 +176,7 @@ class StatisticsTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('data', 'mean_given', 'percentile', 'std_given', 'task_type', 'x_data', 'x_value', 'y_data'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

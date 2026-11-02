@@ -56,15 +56,7 @@ class RationalRootTask(BaseMathTask):
         pool = [value for value in range(-6, 7) if value != root]
         random.shuffle(pool)
         self.candidates = sorted([root] + pool[: self.n - 1])
-        self.values = root_trace(self.coeffs, self.candidates)
-        symbol = sp.symbols("x")
-        poly = sp.Poly(self.coeffs, symbol)
-        for point, value in zip(self.candidates, self.values):
-            assert int(poly.subs(symbol, point)) == value
-        self.roots = [point for point, value in zip(self.candidates, self.values) if value == 0]
-        self.count = len(self.roots)
-        self.small = min(self.roots) if self.roots else 0
-        self.answer = self.count if self.task_type == "count" else self.small
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -76,6 +68,21 @@ class RationalRootTask(BaseMathTask):
         return texts.t(key, language, coeffs=coeffs, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.values = root_trace(self.coeffs, self.candidates)
+        symbol = sp.symbols('x')
+        poly = sp.Poly(self.coeffs, symbol)
+        for point, value in zip(self.candidates, self.values):
+            assert int(poly.subs(symbol, point)) == value
+        self.roots = [point for point, value in zip(self.candidates, self.values) if value == 0]
+        self.count = len(self.roots)
+        self.small = min(self.roots) if self.roots else 0
+        self.answer = self.count if self.task_type == 'count' else self.small
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, point=point, value=value)
             for index, (point, value) in enumerate(zip(self.candidates, self.values), 1)
@@ -85,9 +92,11 @@ class RationalRootTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -13,6 +13,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RecurrenceTask(BaseMathTask):
     """Найти замкнутую форму a(n) линейной рекурренты (проверка через sympy)."""
 
@@ -35,7 +39,7 @@ class RecurrenceTask(BaseMathTask):
         root_max: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.root_max = int(root_max if root_max is not None else preset.get("root_max", 4))
+        self.root_max = integer(root_max if root_max is not None else preset.get("root_max", 4), minimum=1)
         self.augment = augment
 
         self.n = sp.Symbol("n", integer=True, nonnegative=True)
@@ -75,7 +79,16 @@ class RecurrenceTask(BaseMathTask):
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        a = sp.Function('a')
+        equation = a(self.n) - self.p*a(self.n-1) - self.q*a(self.n-2)
+        self._ref_expr = sp.simplify(sp.rsolve(equation, a(self.n), {a(0): self.a0, a(1): self.a1}))
+
+    @recorded_solver(('p', 'q', 'a0', 'a1', 'n'), derived=('_ref_expr', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["recurrence"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = self._fmt(self._ref_expr)
@@ -87,8 +100,7 @@ class RecurrenceTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import sympy_equiv
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return sympy_equiv(prediction, self._ref_expr, [self.n], local_syms={"n": self.n})
 
     @classmethod

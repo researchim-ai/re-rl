@@ -36,6 +36,9 @@ DENSITIES = {
 }
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class FluidsTask(BaseMathTask):
     """Генератор задач по гидростатике."""
     
@@ -129,6 +132,7 @@ class FluidsTask(BaseMathTask):
             return template.format(F1=self.F1, A1=self.A1*1e4, A2=self.A2*1e4)
         return ""
     
+    @recorded_solver(('A1', 'A2', 'F1', 'P0', 'V', 'g', 'h', 'rho', 'task_type', 'v1'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("fluids", {}).get("steps", {})

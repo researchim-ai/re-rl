@@ -53,12 +53,7 @@ class DiscountedReturnTask(BaseMathTask):
         self.rewards = [random.randint(-self.mag, self.mag) for _ in range(self.count)]
         self.v_boot = random.randint(-self.mag, self.mag)
         self.v_start = random.randint(-self.mag, self.mag)
-        if self.task_type == "n_step":
-            self.answer = discounted(self.rewards, self.gamma, self.v_boot)
-        elif self.task_type == "advantage":
-            self.answer = discounted(self.rewards, self.gamma) - self.v_start
-        else:
-            self.answer = discounted(self.rewards, self.gamma)
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -79,6 +74,18 @@ class DiscountedReturnTask(BaseMathTask):
         return f"{rule} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        if self.task_type == 'n_step':
+            self.answer = discounted(self.rewards, self.gamma, self.v_boot)
+        elif self.task_type == 'advantage':
+            self.answer = discounted(self.rewards, self.gamma) - self.v_start
+        else:
+            self.answer = discounted(self.rewards, self.gamma)
+
+    def _solve_before_trace(self):
         acc = Fraction(0)
         power = Fraction(1)
         steps = []
@@ -109,9 +116,11 @@ class DiscountedReturnTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return verify_fraction(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

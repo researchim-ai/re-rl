@@ -15,6 +15,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class StandingWavesTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Гармоники стоячих волн."""
 
@@ -55,6 +58,7 @@ class StandingWavesTask(NumericPhysicsVerifyMixin, BaseMathTask):
         p = PROMPT_TEMPLATES["standing_waves"]["problem"][self.task_type][language]
         return p.format(L=self.L, v=self.v, n=self.n)
 
+    @recorded_solver(('L', 'n', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["standing_waves"]["steps"]

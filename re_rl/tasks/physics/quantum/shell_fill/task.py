@@ -50,10 +50,7 @@ class ShellFillTask(BaseMathTask):
         self.capacities = [random.choice(self.CAPACITIES) for _ in range(self.n)]
         total = sum(self.capacities)
         self.electrons = random.randint(0, total + 3)
-        self.trace = shell_trace(self.capacities, self.electrons)
-        self.placed = self.trace[-1][0]
-        self.unpaired = self.trace[-1][1]
-        self.answer = self.placed if self.task_type == "placed" else self.unpaired
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +63,16 @@ class ShellFillTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=self._listing(), electrons=self.electrons)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = shell_trace(self.capacities, self.electrons)
+        self.placed = self.trace[-1][0]
+        self.unpaired = self.trace[-1][1]
+        self.answer = self.placed if self.task_type == 'placed' else self.unpaired
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, placed=placed, unpaired=unpaired)
             for index, (placed, unpaired) in enumerate(self.trace, 1)
@@ -75,9 +82,11 @@ class ShellFillTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

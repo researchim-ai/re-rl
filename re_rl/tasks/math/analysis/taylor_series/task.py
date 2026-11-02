@@ -13,6 +13,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class TaylorSeriesTask(BaseMathTask):
     """Найти многочлен Тейлора функции в точке x=0."""
 
@@ -65,7 +68,20 @@ class TaylorSeriesTask(BaseMathTask):
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        self._ref_expr = sp.Integer(0)
+        derivative = self._func
+        for degree in range(self.order + 1):
+            coefficient = derivative.subs(self.x, 0) / sp.factorial(degree)
+            self._ref_expr += coefficient * self.x**degree
+            derivative = sp.diff(derivative, self.x)
+        self._ref_expr = sp.expand(self._ref_expr)
+
+    @recorded_solver(('_func', 'x', 'order'), derived=('_ref_expr', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["taylor_series"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = self._fmt(self._ref_expr)
@@ -77,8 +93,7 @@ class TaylorSeriesTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import sympy_equiv
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return sympy_equiv(prediction, self._ref_expr, ["x"])
 
     @classmethod

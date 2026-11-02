@@ -9,6 +9,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import Dict, Any, ClassVar, Optional, List
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SystemLinearTask(BaseMathTask):
     """
     Решает систему линейных уравнений методом Крамера.
@@ -104,7 +107,7 @@ class SystemLinearTask(BaseMathTask):
             for i in range(n):
                 coeff = row[i]
                 var = variables[i]
-                sign = "" if i == 0 else (" + " if coeff >= 0 else " - ")
+                sign = ("-" if coeff < 0 else "") if i == 0 else (" + " if coeff >= 0 else " - ")
                 coeff_abs = abs(coeff)
                 term = f"{'' if coeff_abs==1 else coeff_abs}{var}"
                 terms.append(sign + term)
@@ -119,55 +122,25 @@ class SystemLinearTask(BaseMathTask):
             equations=joined,
         )
 
+    @recorded_solver(('matrix',), derived=('final_answer',))
     def solve(self):
-        matrix = self.matrix
-        A = matrix[:, :-1]
-        B = matrix[:, -1]
-        n = A.shape[0]
-        
-        if A.shape[0] != A.shape[1]:
-            error_str = PROMPT_TEMPLATES["default"]["error"][self.language].format(
-                error=(texts.t('s0', self.language))
-            )
-            raise ValueError(error_str)
-        
-        steps = []
-        steps_templates = PROMPT_TEMPLATES.get("system_linear", {}).get("steps", {})
-        det_A = np.linalg.det(A)
-        
-        if self.detail_level >= 2:
-            template = steps_templates.get("compute_det", {}).get(self.language, "")
-            steps.append(template.format(det=f"{det_A:.2f}"))
-        
-        if abs(det_A) < 1e-6:
-            no_unique = PROMPT_TEMPLATES["system_linear"][texts.t('s1', self.language)].get(
-                self.language, 
-                PROMPT_TEMPLATES["system_linear"][texts.t('s2', self.language)]["en"]
-            )
-            steps.append(no_unique)
-            self.solution_steps.extend(steps)
-            self.final_answer = no_unique
-            return
-        
-        X = []
-        for i in range(n):
-            A_i = A.copy()
-            A_i[:, i] = B
-            det_Ai = np.linalg.det(A_i)
-            x_i = det_Ai / det_A
-            X.append(x_i)
-            
-            if self.detail_level >= 3:
-                step_num = i * 2 + 2
-                
-                template1 = steps_templates.get("replace_column", {}).get(self.language, "")
-                steps.append(template1.format(step_num=step_num, col=i+1, det=f"{det_Ai:.2f}"))
-                
-                template2 = steps_templates.get("compute_variable", {}).get(self.language, "")
-                steps.append(template2.format(step_num=step_num+1, var=i+1, value=f"{x_i:.2f}"))
-        
-        self.solution_steps.extend(steps)
-        self.final_answer = ", ".join([f"x{i+1} = {x:.2f}" for i, x in enumerate(X)])
+        from re_rl.tasks.math.linear_algebra.linear_execution import row_reduce
+        rows = self.matrix.tolist()
+        n = len(rows)
+        if not n or any(len(row) != n+1 for row in rows):
+            raise ValueError('square_augmented_system_required')
+        self.solution_steps = []
+        reduced, pivots = row_reduce(rows, steps=self.solution_steps)
+        inconsistent = any(not any(row[:-1]) and row[-1] for row in reduced)
+        if inconsistent:
+            self.final_answer = texts.t('inconsistent_system', self.language)
+        elif len([p for p in pivots if p < n]) < n:
+            self.final_answer = texts.t('underdetermined_system', self.language)
+        else:
+            solution = [row[-1] for row in reduced]
+            self.final_answer = ', '.join(f'x{i+1} = {float(value):.2f}' for i,value in enumerate(solution))
+
+        self.solution_steps.append(self.final_answer)
 
     def get_task_type(self):
         return "system_linear"

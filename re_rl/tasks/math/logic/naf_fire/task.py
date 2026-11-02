@@ -75,12 +75,9 @@ class NafFireTask(BaseMathTask):
             pos = random.randint(1, index - 1) if kind in (1, 3) else 0
             neg = random.randint(1, index - 1) if kind in (2, 3) else 0
             self.rules.append((pos, neg))
-        self.trace, self.values = naf_trace(self.fact, self.rules)
-        reduct_matches(self.fact, self.rules, self.values)
-        self.trues = self.trace[-1][1]
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.here = self.values[self.k]
-        self.answer = self.trues if self.task_type == "trues" else self.here
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -91,6 +88,23 @@ class NafFireTask(BaseMathTask):
         return texts.t(key, language, n=self.n, fact=self.fact, rules=shown, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace, self.values = naf_trace(self.fact, self.rules)
+        reduct_matches(self.fact, self.rules, self.values)
+        self.trues = self.trace[-1][1]
+
+    def _recompute_stage_2(self):
+        self.here = self.values[self.k]
+        self.answer = self.trues if self.task_type == 'trues' else self.here
+
+    def _solve_before_trace(self):
         steps = [texts.t(
             "s2", self.language, i=1, pos=0, neg=0, bit=self.trace[0][0], trues=self.trace[0][1],
         )]
@@ -103,9 +117,11 @@ class NafFireTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

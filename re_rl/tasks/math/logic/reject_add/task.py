@@ -47,10 +47,7 @@ class RejectAddTask(BaseMathTask):
         self.limit = self.n
         self.start = random.randint(0, self.limit)
         self.adds = [random.randint(-self.limit, self.limit) for _ in range(self.n)]
-        self.trace = reject_trace(self.start, self.limit, self.adds)
-        self.final_value = self.trace[-1][0]
-        self.rejects = self.trace[-1][1]
-        self.answer = self.rejects if self.task_type == "rejects" else self.final_value
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -61,6 +58,16 @@ class RejectAddTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, limit=self.limit, adds=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = reject_trace(self.start, self.limit, self.adds)
+        self.final_value = self.trace[-1][0]
+        self.rejects = self.trace[-1][1]
+        self.answer = self.rejects if self.task_type == 'rejects' else self.final_value
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, add=add, value=value, rejects=rejects)
             for index, (add, (value, rejects)) in enumerate(zip(self.adds, self.trace), 1)
@@ -70,9 +77,11 @@ class RejectAddTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

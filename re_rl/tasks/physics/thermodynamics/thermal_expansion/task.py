@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ThermalExpansionTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Тепловое расширение тел."""
 
@@ -61,6 +64,7 @@ class ThermalExpansionTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(material=material, alpha=self.alpha, L=self.L, dT=self.dT)
         return p.format(material=material, alpha=self.alpha, V=self.V, dT=self.dT)
 
+    @recorded_solver(('L', 'V', 'alpha', 'dT', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["thermal_expansion"]["steps"]

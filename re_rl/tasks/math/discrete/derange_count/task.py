@@ -48,12 +48,9 @@ class DerangeCountTask(BaseMathTask):
         self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.table = derange_table(self.n)
+        self._recompute_stage_1()
         self.fixed = random.randint(0, self.n)
-        self.none = self.table[self.n]
-        self.ways = binom(self.n, self.fixed)
-        self.exact = self.ways * self.table[self.n - self.fixed]
-        self.answer = self.none if self.task_type == "none" else self.exact
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -64,6 +61,23 @@ class DerangeCountTask(BaseMathTask):
         return texts.t("s1", language, n=self.n, fixed=self.fixed)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.table = derange_table(self.n)
+
+    def _recompute_stage_2(self):
+        self.none = self.table[self.n]
+        self.ways = binom(self.n, self.fixed)
+        self.exact = self.ways * self.table[self.n - self.fixed]
+        self.answer = self.none if self.task_type == 'none' else self.exact
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, k=k, count=count)
             for k, count in enumerate(self.table)
@@ -77,9 +91,11 @@ class DerangeCountTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

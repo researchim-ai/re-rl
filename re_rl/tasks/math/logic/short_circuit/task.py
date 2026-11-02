@@ -48,10 +48,7 @@ class ShortCircuitTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.start = random.randint(0, 1)
         self.steps = [(random.randint(0, 1), random.randint(0, 1)) for _ in range(self.n - 1)]
-        self.trace = short_trace(self.start, self.steps)
-        self.value = self.trace[-1][0]
-        self.reads = self.trace[-1][1]
-        self.answer = self.value if self.task_type == "value" else self.reads
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -62,6 +59,16 @@ class ShortCircuitTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, steps=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = short_trace(self.start, self.steps)
+        self.value = self.trace[-1][0]
+        self.reads = self.trace[-1][1]
+        self.answer = self.value if self.task_type == 'value' else self.reads
+
+    def _solve_before_trace(self):
         steps = [texts.t("s2", self.language, i=1, op=0, bit=self.start, value=self.trace[0][0], reads=self.trace[0][1])]
         for index, ((op, bit), (value, reads)) in enumerate(zip(self.steps, self.trace[1:]), 2):
             steps.append(texts.t("s3", self.language, i=index, op=op, bit=bit, value=value, reads=reads))
@@ -70,9 +77,11 @@ class ShortCircuitTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

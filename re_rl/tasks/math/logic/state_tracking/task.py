@@ -21,6 +21,9 @@ _ITEMS_RU = [texts.literal('literals.s21'), texts.literal('literals.s22'), texts
 _ITEMS_EN = ["key", "book", "apple", "lamp", "ball"]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class StateTrackingTask(BaseMathTask):
     TASK_TYPE = "state_tracking"
 
@@ -58,6 +61,9 @@ class StateTrackingTask(BaseMathTask):
         # Предмет либо лежит в комнате (room, name), либо у человека (person, name).
         item_loc = {it: ("room", random.choice(self.rooms)) for it in self.items}
 
+        self.initial_person_rooms = dict(self.person_room)
+        self.initial_item_locations = dict(item_loc)
+        self.events = []
         self.actions: List[str] = []
         init_lines = []
         for p in self.people:
@@ -73,18 +79,22 @@ class StateTrackingTask(BaseMathTask):
             here = [it for it, loc in item_loc.items() if loc == ("room", self.person_room[p])]
             if choice < 0.45 or (not carried and not here):
                 new_room = random.choice([r for r in self.rooms if r != self.person_room[p]] or self.rooms)
+                self.events.append(('move', p, new_room))
                 self.person_room[p] = new_room
                 self.actions.append(((texts.t('s7', self.language, p=p, new_room=new_room))))
             elif here and choice < 0.75:
                 it = random.choice(here)
+                self.events.append(('take', p, it))
                 item_loc[it] = ("person", p)
                 self.actions.append(((texts.t('s8', self.language, p=p, it=it))))
             elif carried:
                 it = random.choice(carried)
+                self.events.append(('drop', p, it))
                 item_loc[it] = ("room", self.person_room[p])
                 self.actions.append(((texts.t('s9', self.language, p=p, it=it))))
             else:
                 it = random.choice(here)
+                self.events.append(('take', p, it))
                 item_loc[it] = ("person", p)
                 self.actions.append(((texts.t('s10', self.language, p=p, it=it))))
 
@@ -101,6 +111,27 @@ class StateTrackingTask(BaseMathTask):
         q = ((texts.t('s2', language, target_item=self.target_item)))
         return head + acts + q
 
+    def _recompute_execution(self):
+        self.person_room = dict(self.initial_person_rooms)
+        locations = dict(self.initial_item_locations)
+        for kind, person, value in self.events:
+            if kind == 'move':
+                self.person_room[person] = value
+            elif kind == 'take':
+                if locations[value] != ('room', self.person_room[person]):
+                    raise ValueError('item_not_here')
+                locations[value] = ('person', person)
+            elif kind == 'drop':
+                if locations[value] != ('person', person):
+                    raise ValueError('item_not_carried')
+                locations[value] = ('room', self.person_room[person])
+            else:
+                raise ValueError('unknown_event')
+        kind, location = locations[self.target_item]
+        self.answer_room = location if kind == 'room' else self.person_room[location]
+        self._final_item_loc = locations
+
+    @recorded_solver(('initial_person_rooms', 'initial_item_locations', 'events', 'target_item'), derived=('person_room', '_final_item_loc', 'answer_room', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         self.solution_steps = [
             ((texts.t('s3', self.language))),
@@ -109,8 +140,7 @@ class StateTrackingTask(BaseMathTask):
         self.final_answer = self.answer_room
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return U.verify_label(prediction, [self.answer_room])
 
     @classmethod

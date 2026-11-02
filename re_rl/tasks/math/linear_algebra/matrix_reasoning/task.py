@@ -14,10 +14,16 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MatrixReasoningTask(BaseMathTask):
     """Определитель / ранг / след / собственные значения матрицы."""
 
     TASK_TYPE = "matrix_reasoning"
+
+    TASK_TYPES = ['determinant', 'rank', 'trace', 'eigenvalues']
 
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {
         1: {"size": 2, "max_entry": 3, "subtype": "trace"},
@@ -46,8 +52,8 @@ class MatrixReasoningTask(BaseMathTask):
     ):
         preset = self._interpolate_difficulty(difficulty)
         self.subtype = subtype or preset.get("subtype", "determinant")
-        self.size = int(size if size is not None else preset.get("size", 2))
-        self.max_entry = int(max_entry if max_entry is not None else preset.get("max_entry", 5))
+        self.size = integer(size if size is not None else preset.get("size", 2), minimum=1)
+        self.max_entry = integer(max_entry if max_entry is not None else preset.get("max_entry", 5), minimum=1)
         self.augment = augment
 
         self._matrix, self._answer_value = self._build()
@@ -71,14 +77,13 @@ class MatrixReasoningTask(BaseMathTask):
 
     def _build(self):
         if self.subtype == "eigenvalues":
-            # 2x2 с целыми собственными значениями через сопряжение сдвигом.
-            l1 = random.randint(-self.max_entry, self.max_entry)
-            l2 = random.randint(-self.max_entry, self.max_entry)
-            D = sp.Matrix([[l1, 0], [0, l2]])
-            T = sp.Matrix([[1, 1], [0, 1]])
-            M = T * D * T.inv()
-            M = sp.Matrix(M).applyfunc(lambda v: sp.Integer(int(v)))
-            return M, sorted([l1, l2])
+            values = [random.randint(-self.max_entry,self.max_entry) for _ in range(self.size)]
+            D = sp.diag(*values)
+            T = sp.eye(self.size)
+            for i in range(self.size-1):
+                T[i,i+1] = 1
+            M = T*D*T.inv()
+            return M, sorted(values)
 
         M = self._random_matrix()
         if self.subtype == "trace":
@@ -94,7 +99,21 @@ class MatrixReasoningTask(BaseMathTask):
             rows.append("  [" + ", ".join(str(M[i, j]) for j in range(M.cols)) + "]")
         return "\n".join(rows)
 
+    def _recompute_execution(self):
+        if self.subtype == 'trace':
+            self._answer_value = int(self._matrix.trace())
+        elif self.subtype == 'rank':
+            self._answer_value = int(self._matrix.rank())
+        elif self.subtype == 'eigenvalues':
+            self._answer_value = sorted([v for v,count in self._matrix.eigenvals().items() for _ in range(count)])
+        else:
+            self._answer_value = int(self._matrix.det())
+
+    @recorded_solver(('_matrix', 'subtype'), derived=('_answer_value', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["matrix_reasoning"]
         if self.subtype == "eigenvalues":
             result = ", ".join(str(v) for v in self._answer_value)
@@ -109,8 +128,7 @@ class MatrixReasoningTask(BaseMathTask):
         import re
         from re_rl.rewards import extract_reasoning_and_answer, coerce_float
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         _, answer = extract_reasoning_and_answer(prediction)
         text = answer or prediction
 
@@ -134,6 +152,11 @@ class MatrixReasoningTask(BaseMathTask):
         augment: bool = True,
         **kwargs,
     ) -> "MatrixReasoningTask":
+        if 'task_type' in kwargs:
+            selected = kwargs.pop('task_type')
+            if 'subtype' in kwargs and kwargs['subtype'] != selected:
+                raise ValueError('conflicting_subtype_aliases')
+            kwargs['subtype'] = selected
         task = cls(
             language=language, detail_level=detail_level, difficulty=difficulty,
             reasoning_mode=reasoning_mode, augment=augment, **kwargs,

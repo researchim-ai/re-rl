@@ -17,6 +17,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class KirchhoffLawsTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Расчёт токов по правилам Кирхгофа."""
 
@@ -54,6 +57,7 @@ class KirchhoffLawsTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(E1=self.E1, E2=self.E2, R1=self.R1, R2=self.R2)
         return p.format(E1=self.E1, E2=self.E2, R1=self.R1, R2=self.R2, R3=self.R3)
 
+    @recorded_solver(('E1', 'E2', 'R1', 'R2', 'R3', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["kirchhoff_laws"]["steps"]

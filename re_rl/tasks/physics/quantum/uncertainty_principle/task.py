@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class UncertaintyPrincipleTask(BaseMathTask):
     """Задачи на принцип неопределённости Гейзенберга."""
     
@@ -48,6 +51,7 @@ class UncertaintyPrincipleTask(BaseMathTask):
             text += t["problem"]["atom_size"][self.language]
         return text
 
+    @recorded_solver(('dx', 'eV', 'h_bar', 'task_type', 'tau'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["uncertainty_principle"]
         steps = []
@@ -72,9 +76,11 @@ class UncertaintyPrincipleTask(BaseMathTask):
             # Оценка: r ~ ħ/(m_e·v), p ~ m_e·v
             # E ~ ħ²/(2m_e·r²) - e²/(4πε₀·r)
             # Минимум при r ~ a₀
-            a0 = 5.29e-11  # м (боровский радиус)
+            from re_rl.tasks.physics.constants import get_constant
+            coulomb = get_constant('k_e') * self.eV**2
+            a0 = self.h_bar**2 / (self.m_e * coulomb)
             steps.append(texts.t('s7', self.language, v0=a0 * 1000000000.0))
-            answer = texts.t('s3', self.language)
+            answer = texts.t('s3', self.language, radius=round(a0*1e10, 3))
         
         self.solution_steps = steps
         self.final_answer = t["final_answer"][self.language].format(answer=answer)

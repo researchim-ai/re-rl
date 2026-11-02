@@ -48,9 +48,7 @@ class SirTicksTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.sick = 2 * random.randint(1, int(p["m"]))
         self.healthy = self.sick * 3 ** self.n
-        self.history = sir_run(self.healthy, self.sick, self.n)
-        self.final_healthy, self.final_sick, self.final_recovered = self.history[-1]
-        self.answer = self.final_recovered if self.task_type == "recovered" else self.final_healthy
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -60,6 +58,15 @@ class SirTicksTask(BaseMathTask):
         return texts.t(key, language, healthy=self.healthy, sick=self.sick, n=self.n)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.history = sir_run(self.healthy, self.sick, self.n)
+        self.final_healthy, self.final_sick, self.final_recovered = self.history[-1]
+        self.answer = self.final_recovered if self.task_type == 'recovered' else self.final_healthy
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, healthy=healthy, sick=sick, recovered=recovered)
             for index, (healthy, sick, recovered) in enumerate(self.history, 1)
@@ -69,9 +76,11 @@ class SirTicksTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

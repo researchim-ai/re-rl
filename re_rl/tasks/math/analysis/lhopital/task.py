@@ -13,6 +13,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class LHopitalTask(BaseMathTask):
     """Предел неопределённости через правило Лопиталя (числовой ответ)."""
 
@@ -78,7 +81,22 @@ class LHopitalTask(BaseMathTask):
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        numerator, denominator = sp.fraction(self._expr)
+        for step in range(20):
+            top = sp.simplify(numerator.subs(self.x, self._point))
+            bottom = sp.simplify(denominator.subs(self.x, self._point))
+            if top != 0 or bottom != 0:
+                break
+            numerator = sp.diff(numerator, self.x)
+            denominator = sp.diff(denominator, self.x)
+        self._limit = sp.limit(numerator / denominator, self.x, self._point)
+
+    @recorded_solver(('_expr', 'x', '_point'), derived=('_limit', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["lhopital"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = str(self._limit)
@@ -90,8 +108,7 @@ class LHopitalTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         nums = extract_numbers(extract_answer_text(prediction))
         return 1.0 if numbers_match(nums[-1:], [float(self._limit)]) else 0.0
 

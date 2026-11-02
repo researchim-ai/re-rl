@@ -12,6 +12,8 @@ texts = TaskTexts(__file__)
 
 
 import random
+import re
+import sympy as sp
 from typing import Any, ClassVar, Dict, Optional
 
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
@@ -25,6 +27,10 @@ _SYNONYMS = {
     "parabola": ["parabola", texts.literal('literals.s8')],
 }
 _RU = {"circle": texts.literal('literals.s0'), "ellipse": texts.literal('literals.s1'), "hyperbola": texts.literal('literals.s2'), "parabola": texts.literal('literals.s3')}
+
+
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class ConicSectionsTask(BaseMathTask):
@@ -48,7 +54,7 @@ class ConicSectionsTask(BaseMathTask):
         coef: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.coef = int(coef if coef is not None else preset.get("coef", 8))
+        self.coef = integer(coef if coef is not None else preset.get("coef", 8), minimum=2)
         self.augment = augment
 
         self._build()
@@ -101,12 +107,32 @@ class ConicSectionsTask(BaseMathTask):
         if kind == "parabola":
             body += lin
         f = self._nz(-c, c)
+        if kind in ('circle', 'ellipse'):
+            f = -abs(f) if A > 0 else abs(f)
         rhs = -f
         self._equation = f"{body} + {f} = 0".replace("+ -", "- ")
 
         self.final_kind = kind
 
+    def _recompute_execution(self):
+        expression = sp.sympify(re.sub(r'([0-9])([xy])', r'\1*\2', self._equation.split('=')[0].replace('^', '**')))
+        x, y = sp.symbols('x y')
+        A, C = expression.coeff(x, 2), expression.coeff(y, 2)
+        if A == 0 or C == 0:
+            self._kind = 'parabola'
+        elif A*C < 0:
+            self._kind = 'hyperbola'
+        elif A == C:
+            self._kind = 'circle'
+        else:
+            self._kind = 'ellipse'
+        self.final_kind = self._kind
+
+    @recorded_solver(('_equation',), derived=('_kind', 'final_answer', 'final_kind'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["conic_sections"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         word = ({"ru": (_RU[self._kind]), "en": (self._kind)}.get(self.language, (self._kind)))
@@ -118,8 +144,7 @@ class ConicSectionsTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction).strip().lower()
         for syn in _SYNONYMS[self._kind]:
             if syn in text:

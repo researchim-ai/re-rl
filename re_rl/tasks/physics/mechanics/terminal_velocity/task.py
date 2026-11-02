@@ -16,6 +16,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class TerminalVelocityTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Стокс: v = 2r²(ρ_s−ρ_f)g/(9η), F = 6πηrv; квадратичное: v = √(2mg/(ρCA))."""
 
@@ -79,6 +82,7 @@ class TerminalVelocityTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(r=self.r, v=self.v, eta=fmt(self.eta))
         return p.format(m=self.m, rho=self.rho, C=self.C, A=self.A)
 
+    @recorded_solver(('A', 'C', 'eta', 'm', 'r', 'rho', 'rho_f', 'rho_s', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["terminal_velocity"]["steps"]

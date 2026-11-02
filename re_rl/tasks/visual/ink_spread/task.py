@@ -71,10 +71,7 @@ class InkSpreadTask(VisualTaskMixin, BaseMathTask):
         ]
         self.source = (random.randrange(self.n), random.randrange(self.n))
         self.grid[self.source[0]][self.source[1]] = 0
-        self.trace = ink_trace(self.grid, self.source)
-        self.reached = self.trace[-1][0]
-        self.missed = self.trace[-1][1]
-        self.answer = self.reached if self.task_type == "reached" else self.missed
+        self._recompute_stage_1()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -102,6 +99,19 @@ class InkSpreadTask(VisualTaskMixin, BaseMathTask):
         return image
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+
+    def _recompute_stage_1(self):
+        self.trace = ink_trace(self.grid, self.source)
+        self.reached = self.trace[-1][0]
+        self.missed = self.trace[-1][1]
+        self.answer = self.reached if self.task_type == 'reached' else self.missed
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, reached=reached, missed=missed)
             for index, (reached, missed) in enumerate(self.trace, 1)
@@ -111,9 +121,11 @@ class InkSpreadTask(VisualTaskMixin, BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, task_type: str = None, language="ru", detail_level=3, difficulty=5,

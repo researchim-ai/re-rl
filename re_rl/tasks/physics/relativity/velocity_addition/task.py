@@ -11,6 +11,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class VelocityAdditionTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Релятивистское сложение скоростей."""
 
@@ -42,6 +45,7 @@ class VelocityAdditionTask(NumericPhysicsVerifyMixin, BaseMathTask):
         p = PROMPT_TEMPLATES["velocity_addition"]["problem"][self.task_type][language]
         return p.format(v=self.v, w=self.w)
 
+    @recorded_solver(('v', 'w'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["velocity_addition"]["steps"]

@@ -15,6 +15,7 @@ os.environ.setdefault('MPLCONFIGDIR', '/tmp/re-rl-mpl')
 from re_rl.tasks.generators import ALL_TASK_GENERATORS
 from re_rl.tasks.visual.generators import ALL_VISUAL_TASK_GENERATORS
 from re_rl.tasks.registry import registry
+from re_rl.dataset_generator import DatasetGenerator
 from scripts.atomic_files import save_task_image, write_text
 
 WEB = ROOT / 'web'
@@ -85,13 +86,17 @@ for name in featured:
                 sample = dict(id=name, language=language, difficulty=difficulty, variant=variant, seed=seed,
                               subtype=getattr(task, 'task_type', ''), prompt=task.description,
                               steps=task.solution_steps, answer=str(task.final_answer), self_score=score)
-                if hasattr(task, 'algorithm_trace'):
-                    result = task.get_result()
-                    sample.update({key: result[key] for key in ('algorithm_trace', 'graph', 'computation_inputs') if key in result})
                 if item['kind'] == 'visual':
                     image = f'assets/samples/{name}-{language}-{difficulty}-{variant}.png'
                     save_task_image(task,WEB / image)
                     sample['image'] = image
+                task_data = dict(task_type=name, difficulty=difficulty, problem=sample['prompt'],
+                                 solution_steps=sample['steps'], final_answer=sample['answer'])
+                sample['training_record'] = (DatasetGenerator.format_vlm_record(task_data, sample['image'], language=language, reasoning_mode=False)
+                                             if sample.get('image') else DatasetGenerator.format_sft_record(task_data, language=language))
+                sample['training_output'] = sample['training_record']['output']
+                sample['chat_record'] = DatasetGenerator.format_chat_record(sample['training_record'])
+                sample['grpo_record'] = DatasetGenerator.format_grpo_record(task_data, language=language)
                 samples.append(sample)
     print(f'{name}: 60 samples', flush=True)
 
@@ -105,6 +110,11 @@ for item in tasks:
     save_task_image(task,preview_dir / f"{item['id']}.png")
     item.update(example=task.description, answer=str(task.final_answer), steps=task.solution_steps,
                 image=f"assets/previews/{item['id']}.png")
+
+for item in tasks:
+    record = DatasetGenerator.format_sft_record(dict(task_type=item['id'], difficulty=3,
+        problem=item['example'], solution_steps=item['steps'], final_answer=item['answer']), language='ru')
+    item['training_output'] = record['output']
 
 payload = dict(tasks=tasks, samples=samples, counts=dict(Counter(t['family'] for t in tasks)),
                provenance=dict(text=len(ALL_TASK_GENERATORS), visual=len(ALL_VISUAL_TASK_GENERATORS),

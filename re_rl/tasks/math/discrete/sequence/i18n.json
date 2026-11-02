@@ -19,6 +19,10 @@
     "s5": {
       "ru": "geometric_sum_formula",
       "en": "geometric_sum_formula"
+    },
+    "pattern_catalog": {
+      "ru": "Используйте одну из моделей: квадраты, кубы, треугольные числа, степени двойки, факториалы, простые числа, 2n+1 или (−1)^n·n; n начинается с 1.",
+      "en": "Use one of these models: squares, cubes, triangular numbers, powers of two, factorials, primes, 2n+1, or (−1)^n·n; n starts at 1."
     }
   },
   "literals": {

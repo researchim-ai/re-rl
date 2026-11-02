@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 from re_rl.tasks.math.logic.misc_logic_shared.base import _MiscBase
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class AllenRelationsTask(_MiscBase):
     TASK_TYPE = "allen_relations"
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {i: {} for i in range(1, 11)}
@@ -80,6 +83,10 @@ class AllenRelationsTask(_MiscBase):
         names = ", ".join(self._NAMES)
         return ((texts.t('s0', language, v0=self.A[0], v1=self.A[1], v2=self.B[0], v3=self.B[1], names=names)))
 
+    def _recompute_execution(self):
+        self.rel = self._relation(*self.A, *self.B)
+
+    @recorded_solver(('A', 'B'), derived=('final_answer', 'rel'), prepare='_recompute_execution')
     def solve(self):
         self.solution_steps = [
             ((texts.t('s1', self.language))),
@@ -88,8 +95,7 @@ class AllenRelationsTask(_MiscBase):
         self.final_answer = self.rel
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         # выбираем отношение с самым длинным совпавшим синонимом (устраняем «before» ⊂ «...»)
         best, best_len = None, 0
         for rel, syns in self._SYN.items():

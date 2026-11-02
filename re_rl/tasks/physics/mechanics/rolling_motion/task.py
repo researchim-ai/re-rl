@@ -17,6 +17,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RollingMotionTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Качение без проскальзывания (ускорение, скорость, доля энергии)."""
 
@@ -68,6 +71,7 @@ class RollingMotionTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(shape=shape, h=self.h)
         return p.format(shape=shape)
 
+    @recorded_solver(('angle', 'g', 'h', 'k', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["rolling_motion"]["steps"]

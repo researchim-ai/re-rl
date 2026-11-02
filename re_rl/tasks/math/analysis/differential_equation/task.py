@@ -22,6 +22,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DifferentialEquationTask(BaseMathTask):
     """Генератор задач на дифференциальные уравнения."""
     
@@ -67,7 +70,9 @@ class DifferentialEquationTask(BaseMathTask):
         self.simple = preset.get("simple", True)
         
         # Генерируем коэффициенты
-        self.coefficients = coefficients if coefficients else self._generate_coefficients()
+        self.coefficients = dict(coefficients) if coefficients is not None else self._generate_coefficients()
+        if self.task_type == 'homogeneous_second_order':
+            self.coefficients = {key: self.coefficients[key] for key in ('a', 'b')}
         self.initial_conditions = initial_conditions
         
         # Генерируем начальные условия для задачи Коши
@@ -176,6 +181,7 @@ class DifferentialEquationTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('coefficients', 'initial_conditions', 'task_type'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -230,7 +236,10 @@ class DifferentialEquationTask(BaseMathTask):
     def _solve_homogeneous_second_order(self, templates):
         """Однородное ДУ второго порядка: y'' + ay' + by = 0."""
         a, b = self.coefficients["a"], self.coefficients["b"]
-        r1, r2 = self.coefficients["r1"], self.coefficients["r2"]
+        discriminant = sp.Rational(a)**2 - 4*sp.Rational(b)
+        root = sp.sqrt(discriminant)
+        r1 = (-sp.Rational(a) - root)/2
+        r2 = (-sp.Rational(a) + root)/2
         
         # Характеристическое уравнение: r² + ar + b = 0
         char_eq = f"r² + {a}r + {b} = 0" if a >= 0 else f"r² - {-a}r + {b} = 0"

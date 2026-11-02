@@ -75,8 +75,8 @@
         "en": "What is the minimum angle for the body to start sliding if friction coefficient μ = {mu}?"
       },
       "velocity_at_bottom": {
-        "ru": "Тело скользит с вершины наклонной плоскости длиной {L} м и углом {angle}° (μ = {mu}). Найдите скорость внизу.",
-        "en": "A body slides from the top of an inclined plane of length {L} m at angle {angle}° (μ = {mu}). Find the velocity at the bottom."
+        "ru": "Тело отпускают из покоя на вершине наклонной плоскости длиной {L} м и углом {angle}° (μ = {mu}). Используйте одинаковый коэффициент трения покоя и скольжения. Найдите скорость внизу; если тело не начнёт скользить, укажите 0.",
+        "en": "A body is released from rest at the top of an incline of length {L} m and angle {angle}° (μ = {mu}). Use the same coefficient for static and kinetic friction. Find the speed at the bottom; if the body does not start sliding, report 0."
       }
     },
     "steps": {

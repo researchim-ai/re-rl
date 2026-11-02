@@ -33,6 +33,9 @@ def apply_double_q(n_states: int, n_actions: int, updates: Sequence[Update],
     return tables
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DoubleQTrajectoryTask(BaseMathTask):
     TASK_TYPE = "double_q_trajectory"
     TASK_TYPES = ["q_value", "best_action"]
@@ -89,6 +92,7 @@ class DoubleQTrajectoryTask(BaseMathTask):
             ask = ((texts.t('s3', language, v0=self.head + 1, v1=self.state + 1)))
         return f"{rule} {ask}"
 
+    @recorded_solver(('task_type', 'n_states', 'n_actions', 'updates', 'alpha', 'gamma', 'state', 'action', 'head'), derived=('tables', 'best', 'answer', 'final_answer'))
     def solve(self):
         tables = [[[Fraction(0) for _ in range(self.n_actions)] for _ in range(self.n_states)] for _ in range(2)]
         steps = []
@@ -106,6 +110,9 @@ class DoubleQTrajectoryTask(BaseMathTask):
                 reward=reward, nxt=nxt + 1, chosen=chosen + 1,
                 other=fmt_fraction(other_value), q=fmt_fraction(updated),
             ))
+        self.tables = tables
+        self.best = max(range(self.n_actions), key=lambda a: tables[self.head][self.state][a]) + 1
+        self.answer = tables[self.head][self.state][self.action] if self.task_type == 'q_value' else Fraction(self.best)
         value = self.tables[self.head][self.state][self.action]
         shown = str(self.best) if self.task_type == "best_action" else fmt_fraction(value)
         steps.append(texts.t(
@@ -117,8 +124,7 @@ class DoubleQTrajectoryTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "best_action":
             return U.verify_int(prediction, self.best)
         return verify_fraction(prediction, self.tables[self.head][self.state][self.action])

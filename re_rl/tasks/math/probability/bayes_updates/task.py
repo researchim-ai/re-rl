@@ -37,16 +37,21 @@ class BayesUpdatesTask(BaseMathTask):
     }
 
     def __init__(self, task_type: str = None, language="ru", detail_level=3, difficulty=5,
-                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, **kwargs):
+                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, start=None, updates=None, **kwargs):
         p = self._interpolate_difficulty(difficulty)
-        self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
+        selected=random.choice(self.TASK_TYPES) if task_type is None else task_type
+        if not isinstance(selected,str):raise ValueError("invalid_task_type")
+        self.task_type=selected.lower()
+        if self.task_type not in self.TASK_TYPES:raise ValueError("invalid_task_type")
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.start = random.randint(1, 99)
+        self.start = random.randint(1,99) if start is None else start
+        from re_rl.tasks.remaining_exact_models import integer
+        if not 0<=integer(self.start)<=100:raise ValueError("invalid_prior_percentage")
         favor, against = self.start, 100 - self.start
         self.updates: List[Dict[str, int]] = []
         self.increases = 0
-        for _ in range(self.n):
+        for _ in range(self.n if updates is None else 0):
             old = (100 * favor) // (favor + against)
             yes, no, new = _pick_ratio(favor, against)
             num = favor * yes
@@ -56,9 +61,16 @@ class BayesUpdatesTask(BaseMathTask):
             divisor = math.gcd(num, den)
             favor, against = num // divisor, den // divisor
             self.updates.append({"yes": yes, "no": no, "old": old, "new": new})
-        self.percent = (100 * favor) // (favor + against)
-        self.favor, self.against = favor, against
-        self.answer = self.percent if self.task_type == "percent" else self.increases
+        if updates is not None:
+            if not isinstance(updates,(list,tuple)):raise ValueError("invalid_evidence_sequence")
+            self.updates=[]
+            for item in updates:
+                if isinstance(item,dict):self.updates.append(dict(item))
+                elif isinstance(item,(list,tuple)) and len(item)==2:self.updates.append(dict(yes=item[0],no=item[1]))
+                else:raise ValueError("invalid_likelihood_pair")
+        self.n=len(self.updates)
+        from re_rl.tasks.remaining_exact_models import validate
+        validate(self)
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -72,19 +84,14 @@ class BayesUpdatesTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n, listing=" ".join(parts))
 
     def solve(self):
-        steps = [
-            texts.t("s3", self.language, i=i, yes=item["yes"], no=item["no"], old=item["old"], new=item["new"])
-            for i, item in enumerate(self.updates, 1)
-        ]
-        steps.append(texts.t("s4", self.language, percent=self.percent, increases=self.increases))
-        steps.append(texts.common("answer_line", self.language, answer=self.answer))
-        self.solution_steps = steps
-        self.final_answer = str(self.answer)
+        from re_rl.tasks.remaining_exact_models import solve
+        solve(self)
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        return U.verify_int(prediction, self.answer)
+    def _solve_before_trace(self):self.solve()
+
+    def verify(self,prediction):
+        from re_rl.tasks.remaining_exact_models import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

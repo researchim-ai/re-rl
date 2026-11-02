@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class EntropyTask(BaseMathTask):
     """Задачи на энтропию."""
     
@@ -62,6 +65,7 @@ class EntropyTask(BaseMathTask):
             text += t["problem"]["mixing"][self.language].format(m1=self.m1, T1=self.T1, m2=self.m2, T2=self.T2)
         return text
 
+    @recorded_solver(('Q', 'R', 'T', 'T1', 'T2', 'm1', 'm2', 'n', 'ratio', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["entropy"]
         steps = []
@@ -79,7 +83,7 @@ class EntropyTask(BaseMathTask):
         else:
             steps.append(t["steps"]["mixing"][self.language])
             c = 4186  # Дж/(кг·К)
-            T1_K, T2_K = self.T1 + 273, self.T2 + 273
+            T1_K, T2_K = self.T1 + 273.15, self.T2 + 273.15
             Tf = (self.m1 * T1_K + self.m2 * T2_K) / (self.m1 + self.m2)
             dS = self.m1 * c * math.log(Tf/T1_K) + self.m2 * c * math.log(Tf/T2_K)
             steps.append(texts.t('s2', self.language, v0=round(Tf, 1)))

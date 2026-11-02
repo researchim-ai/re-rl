@@ -46,11 +46,9 @@ class OnlineBaseTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         limit = max(1, int(p["m"]))
         self.rewards = [random.randint(0, limit) for _ in range(self.n)]
-        self.trace = base_trace(self.rewards)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.adv = self.trace[self.k - 1][1]
-        self.mean = self.trace[-1][2]
-        self.answer = self.adv if self.task_type == "adv" else self.mean
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -61,6 +59,22 @@ class OnlineBaseTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = base_trace(self.rewards)
+
+    def _recompute_stage_2(self):
+        self.adv = self.trace[self.k - 1][1]
+        self.mean = self.trace[-1][2]
+        self.answer = self.adv if self.task_type == 'adv' else self.mean
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, reward=reward, base=base, adv=adv, mean=mean)
             for index, (reward, (base, adv, mean)) in enumerate(zip(self.rewards, self.trace), 1)
@@ -70,9 +84,11 @@ class OnlineBaseTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

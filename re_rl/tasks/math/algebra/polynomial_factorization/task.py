@@ -14,6 +14,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PolynomialFactorizationTask(BaseMathTask):
     """Разложить многочлен на множители (проверка через sympy)."""
 
@@ -77,7 +80,14 @@ class PolynomialFactorizationTask(BaseMathTask):
     def _format_expr(self, expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        self._factored = sp.factor(self._expanded)
+
+    @recorded_solver(('_expanded', 'x'), derived=('_factored', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["polynomial_factorization"]
         result = self._format_expr(self._factored)
         self.solution_steps.append(
@@ -88,8 +98,7 @@ class PolynomialFactorizationTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.rewards import extract_reasoning_and_answer
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         _, answer = extract_reasoning_and_answer(prediction)
         text = (answer or prediction).strip().split("=")[-1].strip().rstrip(".").replace("^", "**")
         try:

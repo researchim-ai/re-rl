@@ -50,11 +50,7 @@ class FractionOpsTask(BaseMathTask):
             (random.choice(("add", "mul")), random.randint(1, 3), random.randint(1, 3))
             for _ in range(self.n)
         ]
-        self.history = apply_fraction_ops(self.start, self.ops)
-        self.final = self.history[-1]
-        self.numer = self.final.numerator
-        self.denom = self.final.denominator
-        self.answer = self.numer if self.task_type == "numer" else self.denom
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -70,6 +66,17 @@ class FractionOpsTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.history = apply_fraction_ops(self.start, self.ops)
+        self.final = self.history[-1]
+        self.numer = self.final.numerator
+        self.denom = self.final.denominator
+        self.answer = self.numer if self.task_type == 'numer' else self.denom
+
+    def _solve_before_trace(self):
         steps = []
         for index, (op, value) in enumerate(zip(self.ops, self.history), 1):
             steps.append(texts.t(
@@ -81,9 +88,11 @@ class FractionOpsTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

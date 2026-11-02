@@ -73,9 +73,7 @@ class CoverSpanTask(BaseMathTask):
             left = random.randint(0, span - 1)
             right = random.randint(left + 1, min(span, left + width))
             self.intervals.append((left, right))
-        self.trace = cover_trace(self.intervals)
-        self.length, self.depth = self.trace[-1]
-        self.answer = self.length if self.task_type == "length" else self.depth
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -86,6 +84,15 @@ class CoverSpanTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = cover_trace(self.intervals)
+        self.length, self.depth = self.trace[-1]
+        self.answer = self.length if self.task_type == 'length' else self.depth
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, left=left, right=right, length=length, depth=depth)
             for index, ((left, right), (length, depth)) in enumerate(zip(self.intervals, self.trace), 1)
@@ -95,9 +102,11 @@ class CoverSpanTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

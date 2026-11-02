@@ -8,12 +8,14 @@ from collections import deque
 from fractions import Fraction
 from functools import lru_cache
 import inspect
+from dataclasses import is_dataclass, fields
 import json
 import linecache
 import io
 import tokenize
 from pathlib import Path
 import sys
+import math
 
 from re_rl.tasks.i18n import TaskTexts
 
@@ -23,16 +25,32 @@ _SKIP = {'self', 'task', 'texts', 'trace'}
 
 
 def snapshot(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return {'nonfinite': 'nan' if math.isnan(value) else 'positive_infinity' if value > 0 else 'negative_infinity'}
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     if isinstance(value, Fraction):
         return str(value)
+    if isinstance(value,complex):
+        return {'real':value.real,'imag':value.imag}
     if isinstance(value, (list, tuple, deque)):
         return [snapshot(v) for v in value]
     if isinstance(value, (set, frozenset)):
         return sorted((snapshot(v) for v in value), key=repr)
     if isinstance(value, dict):
-        return {str(k): snapshot(v) for k, v in value.items()}
+        return {str(k): snapshot(v) for k, v in value.items() if k not in ('name_ru', 'name_en')}
+    if type(value).__module__ == 'sympy.combinatorics.permutations':
+        return {'permutation': list(value.array_form)}
+    if type(value).__module__.startswith('numpy') and hasattr(value, 'tolist'):
+        return snapshot(value.tolist())
+    if type(value).__module__.startswith('sympy.'):
+        from sympy import MatrixBase, Basic, sstr
+        if isinstance(value, MatrixBase):
+            return {'matrix': snapshot(value.tolist())}
+        if isinstance(value, Basic):
+            return {'expression': sstr(value), 'symbols': sorted(str(v) for v in value.free_symbols)}
+    if is_dataclass(value) and not isinstance(value, type):
+        return {'type': type(value).__name__, 'fields': {field.name: snapshot(getattr(value, field.name)) for field in fields(value)}}
     return {'type': type(value).__name__}
 
 
@@ -79,6 +97,11 @@ class ExecutionTrace:
     def __init__(self):
         self.events = []
         self._next_call = 0
+        self._watched_objects = {}
+
+    def watch_object(self,obj,fields):
+        """Track newly computed instance fields, never properties or unlisted data."""
+        self._watched_objects[id(obj)] = (obj,tuple(fields))
 
     def call(self, function, *args, **kwargs):
         """Run a solver normally while observing its actual Python execution."""
@@ -88,9 +111,19 @@ class ExecutionTrace:
         previous = sys.gettrace()
 
         def state(frame):
-            return {key: snapshot(value) for key, value in frame.f_locals.items()
-                    if key not in _SKIP and not callable(value) and not inspect.ismodule(value)
+            values = {key: snapshot(value) for key, value in frame.f_locals.items()
+                    if key not in _SKIP and (not callable(value) or (type(value).__module__.startswith('sympy.') and not inspect.isclass(value))) and not inspect.ismodule(value)
                     and not translation_map(value)}
+            if frame.f_code.co_name=='recompute' and Path(frame.f_code.co_filename).name=='candidate_recomputations.py':
+                values.pop('name',None)
+            if frame.f_code.co_name == '_unit' and isinstance(frame.f_locals.get('u'), (list, tuple)):
+                values.pop('u', None)
+            obj=frame.f_locals.get('self')
+            watched=self._watched_objects.get(id(obj))
+            if watched is not None and watched[0] is obj:
+                values.update({'self.'+field:snapshot(obj.__dict__[field])
+                               for field in watched[1] if field in obj.__dict__})
+            return values
 
         def flush(frame, next_line=None):
             item = pending.pop(id(frame), None)
@@ -104,7 +137,7 @@ class ExecutionTrace:
             last[id(frame)] = current
 
         def observer(frame, event, value):
-            if not eligible(frame.f_code.co_filename) or frame.f_code.co_name == '_show':
+            if not eligible(frame.f_code.co_filename) or frame.f_code.co_name in ('_show','<module>'):
                 return None
             key = id(frame)
             if event == 'call':
@@ -115,10 +148,16 @@ class ExecutionTrace:
                                         function=frame.f_code.co_name, inputs=last[key]))
             elif event == 'line':
                 flush(frame, frame.f_lineno)
+                expression=statement_source(frame.f_code.co_filename,frame.f_lineno)
+                dispatcher=frame.f_code.co_name=='recompute' and Path(frame.f_code.co_filename).name=='candidate_recomputations.py'
+                if dispatcher and ((expression.startswith(('if name==','elif name==','elif name in ')) and expression.endswith(':')) or expression.startswith('name=task.TASK_TYPE')):
+                    return observer
+                if expression.startswith('from re_rl.tasks.candidate_recomputations import '):
+                    return observer
                 pending[key] = dict(operation='statement', call=calls[key],
                                     function=frame.f_code.co_name,
                                     line=frame.f_lineno,
-                                    expression=statement_source(frame.f_code.co_filename, frame.f_lineno))
+                                    expression=expression)
             elif event == 'return':
                 flush(frame)
                 self.events.append(dict(operation='return', call=calls[key],
@@ -140,13 +179,15 @@ class ExecutionTrace:
     def finish(self, task, inputs):
         task.computation_inputs = snapshot(inputs)
         task.algorithm_trace = self.events
+        from re_rl.tasks.training_solutions import apply, answer_step
+        if apply(task):
+            return
+        authored_steps = list(getattr(task, 'solution_steps', []) or [])
         steps = []
         for event in self.events:
             op = event['operation']
-            if op == 'call':
-                steps.append(texts.t('call', task.language, function=event['function'], inputs=display(event['inputs'])))
-            elif op == 'statement':
-                steps.append(texts.t('statement', task.language, expression=(event['expression'] if '{' not in event['expression'] else event['function']+':'+str(event['line'])), changes=display(event['changes'])))
+            if op in ('call', 'statement', 'return', 'exception'):
+                continue
             elif op in ('life_cell','elementary_cell','cellular_generation'):
                 steps.append(texts.t(op, task.language, **{k:display(v) for k,v in event.items() if k != 'operation'}))
             elif op in ('arc_candidate','arc_prediction'):
@@ -175,12 +216,18 @@ class ExecutionTrace:
                 if op == 'csp_conflict':
                     values['details'] = display({k:v for k,v in event.items() if k not in ('operation','depth','reason')})
                 steps.append(texts.t(op,task.language,**values))
-            elif op.startswith(('hitori_','star_','sudoku_','nav_','river_','infer_','plan_','puzzle_','deduce_','claim_','kin_','logic_','analogy_','schedule_','sat_','proof_','opt_','code_','error_','quad_','phys_','spec_','traj_')):
+            elif op.startswith(('hitori_','star_','sudoku_','nav_','river_','infer_','plan_','puzzle_','deduce_','claim_','kin_','logic_','analogy_','schedule_','sat_','proof_','opt_','code_','error_','quad_','phys_','spec_','traj_','chain_','unc_','poly_area_')):
                 steps.append(texts.t(op,task.language,**{k:display(v) for k,v in event.items() if k != 'operation'}))
             elif op.startswith('game_'):
                 steps.append(texts.t(op, task.language, **{k:json.dumps(v, ensure_ascii=False) for k,v in event.items() if k != 'operation'}))
             elif op == 'expression':
-                steps.append(texts.t('expression', task.language, expression=event['expression'], operands=display(event['operands']), result=event['result']))
-            elif op == 'return':
-                steps.append(texts.t('return', task.language, function=event['function'], result=display(event['result'])))
-        task.solution_steps = steps + [texts.common('answer_line', task.language, answer=task.final_answer)]
+                if event['expression'].isidentifier():
+                    continue
+                steps.append(texts.t('expression', task.language, expression=event.get('calculation', event['expression']), operands=display(event['operands']), result=event['result']))
+        if steps:
+            task.solution_steps = steps + [answer_step(task)]
+        elif authored_steps:
+            answer_line = texts.common('answer_line', task.language, answer=task.final_answer)
+            task.solution_steps = authored_steps[:-1] + [answer_step(task)] if authored_steps[-1] in (answer_line, str(task.final_answer)) else authored_steps + [answer_step(task)]
+        else:
+            raise RuntimeError('missing_training_solution_steps')

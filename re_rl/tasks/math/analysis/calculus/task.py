@@ -9,6 +9,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from typing import Optional, Dict, Any, ClassVar
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CalculusTask(BaseMathTask):
     """
     Задачи по анализу: дифференцирование или интегрирование полиномиальных функций.
@@ -16,6 +19,8 @@ class CalculusTask(BaseMathTask):
     detail_level контролирует степень детализации.
     """
     
+    TASK_TYPES = ['differentiation', 'integration']
+
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {
         1: {"degree": 1},
         3: {"degree": 2},
@@ -46,6 +51,7 @@ class CalculusTask(BaseMathTask):
         self._reasoning_mode = reasoning_mode
         super().__init__("", language, detail_level, output_format)
         self.reasoning_mode = reasoning_mode
+        self.description = self._create_problem_description()
 
     def generate_function(self):
         if self.function is None:
@@ -78,9 +84,14 @@ class CalculusTask(BaseMathTask):
                 problem_template = random.choice(problem_template)
             return problem_template.format(task_type=task_type_text, function_pretty=func_str)
 
+    @recorded_solver(('function', 'task_type'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         x = sp.symbols('x')
-        self.description = self._create_problem_description()
+        if not self.description:
+            self.description = self._create_problem_description()
         is_latex = self._output_format == "latex"
         step_tmpl = PROMPT_TEMPLATES["default"]["step"][self.language]
         func_label = PROMPT_TEMPLATES["default"]["function"][self.language]

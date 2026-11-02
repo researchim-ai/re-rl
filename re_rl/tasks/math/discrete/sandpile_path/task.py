@@ -55,9 +55,7 @@ class SandpilePathTask(BaseMathTask):
         self.n = max(3, int(p["n"]))
         self.chips = 2 * self.n
         self.cell = random.randrange(self.n)
-        self.heights, self.topples, self.lost, self.trace = stabilize(self.n, self.chips, self.cell)
-        self.remaining = sum(self.heights)
-        self.answer = self.topples if self.task_type == "topples" else self.remaining
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -67,6 +65,15 @@ class SandpilePathTask(BaseMathTask):
         return texts.t(key, language, n=self.n, cell=self.cell + 1, chips=self.chips)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.heights, self.topples, self.lost, self.trace = stabilize(self.n, self.chips, self.cell)
+        self.remaining = sum(self.heights)
+        self.answer = self.topples if self.task_type == 'topples' else self.remaining
+
+    def _solve_before_trace(self):
         steps = []
         for index, (cell, heights) in enumerate(self.trace, 1):
             shown = ", ".join(str(value) for value in heights)
@@ -79,9 +86,11 @@ class SandpilePathTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

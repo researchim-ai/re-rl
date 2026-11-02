@@ -2,12 +2,12 @@
   "prompt": {
     "problem": {
       "ru": [
-        "Найдите площадь многоугольника с вершинами (в порядке обхода): {points}.",
-        "Вычислите площадь многоугольника по координатам вершин {points} (формула шнурков)."
+        "Найдите площадь многоугольника с вершинами (в порядке обхода): {points}. Ответ дайте точной несократимой дробью либо точным конечным десятичным числом.",
+        "Вычислите площадь многоугольника по координатам вершин {points} (формула шнурков). Ответ дайте точной несократимой дробью либо точным конечным десятичным числом."
       ],
       "en": [
-        "Find the area of the polygon with vertices (in order): {points}.",
-        "Compute the polygon area from vertices {points} (shoelace formula)."
+        "Find the area of the polygon with vertices (in order): {points}. Give an exact reduced fraction or an exact terminating decimal.",
+        "Compute the polygon area from vertices {points} (shoelace formula). Give an exact reduced fraction or an exact terminating decimal."
       ]
     },
     "step_setup": {

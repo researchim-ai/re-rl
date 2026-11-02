@@ -46,15 +46,7 @@ class DecayGenerationsTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.species = max(3, int(p["k"]))
         self.seed_count = random.randint(1, int(p["m"]))
-        self.history: List[List[int]] = []
-        counts = [self.seed_count * 2 ** self.n] + [0] * (self.species - 1)
-        for _ in range(self.n):
-            counts = decay_tick(counts)
-            self.history.append(counts)
-        self.counts = counts
-        self.stable = counts[-1]
-        self.daughter = counts[1]
-        self.answer = self.stable if self.task_type == "stable" else self.daughter
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -67,6 +59,21 @@ class DecayGenerationsTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.history: List[List[int]] = []
+        counts = [self.seed_count * 2 ** self.n] + [0] * (self.species - 1)
+        for _ in range(self.n):
+            counts = decay_tick(counts)
+            self.history.append(counts)
+        self.counts = counts
+        self.stable = counts[-1]
+        self.daughter = counts[1]
+        self.answer = self.stable if self.task_type == 'stable' else self.daughter
+
+    def _solve_before_trace(self):
         steps = []
         for index, counts in enumerate(self.history, 1):
             shown = ", ".join(str(item) for item in counts)
@@ -79,9 +86,11 @@ class DecayGenerationsTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -60,8 +60,7 @@ class RoundRobinTask(BaseMathTask):
         self.augment = augment
         self.quantum = random.randint(1, self.qmax)
         self.bursts = [random.randint(1, self.burst_max) for _ in range(self.n)]
-        self.wait, self.turnaround, self.finish = round_robin(self.bursts, self.quantum)
-        self.answer = self.wait if self.task_type == "waiting" else self.turnaround
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -71,15 +70,25 @@ class RoundRobinTask(BaseMathTask):
         return ((texts.t('s0', language, quantum=self.quantum, jobs=jobs, v2=texts.t('s2', language) if self.task_type == 'waiting' else texts.t('s3', language))))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.wait, self.turnaround, self.finish = round_robin(self.bursts, self.quantum)
+        self.answer = self.wait if self.task_type == 'waiting' else self.turnaround
+
+    def _solve_before_trace(self):
         done = ", ".join(f"{i + 1}->{t}" for i, t in enumerate(self.finish))
         step = ((texts.t('s1', self.language, done=done, wait=self.wait, turnaround=self.turnaround)))
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.answer)))]
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

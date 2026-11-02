@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.units import format_with_units
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CircuitsTask(BaseMathTask):
     """Генератор задач на электрические цепи."""
     
@@ -97,6 +100,7 @@ class CircuitsTask(BaseMathTask):
             return template.format(U=self.U, I=self.I)
         return ""
     
+    @recorded_solver(('I', 'R', 'U', 'resistors', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("circuits", {}).get("steps", {})

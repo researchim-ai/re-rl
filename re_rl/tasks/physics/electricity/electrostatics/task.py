@@ -16,6 +16,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics.units import format_with_units
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ElectrostaticsTask(BaseMathTask):
     """Генератор задач по электростатике."""
     
@@ -106,6 +109,7 @@ class ElectrostaticsTask(BaseMathTask):
             return template.format(q=self._format_charge(self.q), E=self.E, d=self.d)
         return ""
     
+    @recorded_solver(('E', 'd', 'k', 'q', 'q1', 'q2', 'r', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("electrostatics", {}).get("steps", {})

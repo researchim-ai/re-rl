@@ -4,6 +4,9 @@ import random
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class TextStatsTask(BaseMathTask):
     """
     Задача: подсчитать количество вхождений некоторой подстроки в случайном тексте.
@@ -112,6 +115,7 @@ class TextStatsTask(BaseMathTask):
         sub_len = random.randint(1, max_sub_len)
         return text[start_idx : start_idx + sub_len]
 
+    @recorded_solver(('allow_overlapping', 'substring', 'text'), derived=('final_answer',))
     def solve(self):
         steps_templates = PROMPT_TEMPLATES["text_stats"]["steps"].get(
             self.language,

@@ -259,6 +259,9 @@ class UnaryOpNode(ExpressionNode):
         return operand_str
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ArithmeticTask(BaseMathTask):
     """
     Задача на арифметические вычисления с настраиваемой сложностью.
@@ -473,17 +476,13 @@ class ArithmeticTask(BaseMathTask):
     
     def _evaluate_expression(self, expr_str: str) -> float:
         """Вычисляет строковое выражение."""
-        # Заменяем Unicode символы на стандартные
-        expr_str = expr_str.replace('×', '*').replace('÷', '/').replace('√', 'sqrt')
-        
-        # Безопасное вычисление
-        allowed_names = {
-            'sqrt': math.sqrt,
-            'abs': abs,
-            'pow': pow,
-        }
-        return eval(expr_str, {"__builtins__": {}}, allowed_names)
+        from .evaluation import evaluate
+        return evaluate(expr_str)
     
+    def _recompute_execution(self):
+        self.answer = self.expression_tree.evaluate() if self.expression_tree is not None else self._evaluate_expression(self.expression_str)
+
+    @recorded_solver(('expression_tree', 'expression_str', 'config'), derived=('answer', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         """Решает задачу пошагово."""
         steps = []

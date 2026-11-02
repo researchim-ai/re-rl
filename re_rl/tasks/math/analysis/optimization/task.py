@@ -21,6 +21,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class OptimizationTask(BaseMathTask):
     """Генератор задач на оптимизацию."""
     
@@ -74,6 +77,8 @@ class OptimizationTask(BaseMathTask):
         # Для линейного программирования
         self.lp_objective = lp_objective
         self.lp_constraints = lp_constraints
+        if lp_objective is not None:
+            self.lp_vars = len(lp_objective)
         if self.task_type == "linear_programming":
             self._generate_lp_problem()
         
@@ -211,6 +216,7 @@ class OptimizationTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('coefficients', 'interval', 'lp_constraints', 'lp_objective', 'lp_vars', 'task_type'), derived=('final_answer', 'critical_points', 'maximum', 'minimum', 'optimum', 'optimization_status'))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -240,143 +246,48 @@ class OptimizationTask(BaseMathTask):
         return result
     
     def _solve_find_extremum(self, templates, types):
-        """Поиск экстремумов."""
-        # Находим производную
-        deriv = self._derivative(self.coefficients)
-        deriv_str = self._poly_to_str(deriv)
-        
-        step1 = templates.get("find_derivative", {}).get(self.language, "")
-        self.solution_steps.append(step1.format(derivative=deriv_str))
-        
-        # Для квадратного многочлена: критическая точка x = -b/(2a)
-        if len(self.coefficients) == 3:
-            a, b, c = self.coefficients
-            critical_x = -b / (2 * a)
-            
-            step2 = templates.get("critical_points", {}).get(self.language, "")
-            self.solution_steps.append(step2.format(points=f"x = {critical_x:.4f}"))
-            
-            # Вторая производная = 2a
-            second_deriv = 2 * a
-            step3 = templates.get("second_derivative", {}).get(self.language, "")
-            self.solution_steps.append(step3.format(second_deriv=f"{second_deriv}"))
-            
-            # Классификация
-            if second_deriv > 0:
-                ext_type = types.get("minimum", {}).get(self.language, "minimum")
-            else:
-                ext_type = types.get("maximum", {}).get(self.language, "maximum")
-            
-            step4 = templates.get("classify_point", {}).get(self.language, "")
-            self.solution_steps.append(step4.format(
-                step=4, x=f"{critical_x:.4f}", value=second_deriv, type=ext_type
-            ))
-            
-            critical_y = self._eval_poly(self.coefficients, critical_x)
-            self.final_answer = f"x = {critical_x:.4f}, f(x) = {critical_y:.4f} ({ext_type})"
+        from .algorithms import critical_points
+        self.critical_points = critical_points(self.coefficients)
+        self.solution_steps.append('f′(x): ' + str(self._derivative(self.coefficients)))
+        for point in self.critical_points:
+            self.solution_steps.append(f"f′(x)=0: x ≈ {point['x']:.6g}; f(x) ≈ {point['value']:.6g}; " + types.get(point['kind'], {}).get(self.language, point['kind']))
+        extrema = [point for point in self.critical_points if point['kind'] != 'stationary']
+        if not extrema:
+            self.final_answer = texts.t('no_extrema', self.language)
         else:
-            # Упрощённое решение для более высоких степеней
-            self.final_answer = texts.t('s1', self.language)
-    
+            self.final_answer = '; '.join(
+                f"x = {point['x']:.6g}, f(x) = {point['value']:.6g} (" +
+                types.get(point['kind'], {}).get(self.language, point['kind']) + ')'
+                for point in extrema)
+
     def _solve_max_min_interval(self, templates, types):
-        """Max/min на отрезке."""
-        a, b = self.interval
-        
-        # Находим производную и критические точки
-        deriv = self._derivative(self.coefficients)
-        
-        # Для квадратного многочлена
-        if len(self.coefficients) == 3:
-            coef_a, coef_b, coef_c = self.coefficients
-            critical_x = -coef_b / (2 * coef_a)
-            
-            # Собираем точки для проверки
-            points = [a, b]
-            if a < critical_x < b:
-                points.append(critical_x)
-            
-            # Вычисляем значения
-            values = [(x, self._eval_poly(self.coefficients, x)) for x in points]
-            
-            max_point = max(values, key=lambda p: p[1])
-            min_point = min(values, key=lambda p: p[1])
-            
-            step = templates.get("check_endpoints", {}).get(self.language, "")
-            self.solution_steps.append(step.format(
-                step=1, a=a, b=b, 
-                fa=f"{self._eval_poly(self.coefficients, a):.4f}",
-                fb=f"{self._eval_poly(self.coefficients, b):.4f}"
-            ))
-            
-            self.final_answer = (
-                f"max: f({max_point[0]:.4f}) = {max_point[1]:.4f}, "
-                f"min: f({min_point[0]:.4f}) = {min_point[1]:.4f}"
-            )
-        else:
-            self.final_answer = texts.t('s2', self.language)
-    
+        from .algorithms import critical_points
+        left, right = self.interval
+        if left > right:
+            raise ValueError('invalid_optimization_interval')
+        self.critical_points = critical_points(self.coefficients)
+        candidates = [(left, self._eval_poly(self.coefficients, left)),
+                      (right, self._eval_poly(self.coefficients, right))]
+        for point in self.critical_points:
+            if left < point['x'] < right:
+                candidates.append((point['x'], point['value']))
+        for x, value in candidates: self.solution_steps.append(f'f({x}) = {value}')
+        self.maximum = max(candidates, key=lambda item:item[1])
+        self.minimum = min(candidates, key=lambda item:item[1])
+        self.final_answer = f'max: f({self.maximum[0]:.6g}) = {self.maximum[1]:.6g}, min: f({self.minimum[0]:.6g}) = {self.minimum[1]:.6g}'
+
     def _solve_linear_programming(self, templates):
-        """Линейное программирование (2D симплекс)."""
-        if self.lp_vars != 2:
-            self.final_answer = texts.t('s3', self.language)
+        from .algorithms import linear_vertices
+        self.optimization_status, vertices = linear_vertices(self.lp_objective, self.lp_constraints)
+        if self.optimization_status != 'optimal':
+            self.final_answer = texts.t('lp_' + self.optimization_status, self.language)
+            self.solution_steps.append(self.final_answer)
             return
-        
-        # Находим вершины допустимой области
-        vertices = self._find_feasible_vertices()
-        
-        step1 = templates.get("lp_vertices", {}).get(self.language, "")
-        vertices_str = ", ".join([f"({v[0]:.2f}, {v[1]:.2f})" for v in vertices])
-        self.solution_steps.append(step1.format(step=1, vertices=vertices_str))
-        
-        # Вычисляем значения целевой функции в вершинах
-        objective_values = []
-        for v in vertices:
-            val = sum(c * x for c, x in zip(self.lp_objective, v))
-            objective_values.append((v, val))
-        
-        step2 = templates.get("evaluate_objective", {}).get(self.language, "")
-        values_str = ", ".join([f"f{v} = {val:.2f}" for v, val in objective_values])
-        self.solution_steps.append(step2.format(step=2, values=values_str))
-        
-        # Находим максимум
-        best = max(objective_values, key=lambda x: x[1])
-        self.final_answer = f"max = {best[1]:.2f} at ({best[0][0]:.2f}, {best[0][1]:.2f})"
-    
-    def _find_feasible_vertices(self) -> List[Tuple[float, float]]:
-        """Находит вершины допустимой области для 2D ЛП."""
-        vertices = [(0, 0)]
-        
-        # Точки пересечения с осями
-        for coeffs, rhs in self.lp_constraints:
-            if coeffs[0] != 0:
-                vertices.append((rhs / coeffs[0], 0))
-            if coeffs[1] != 0:
-                vertices.append((0, rhs / coeffs[1]))
-        
-        # Точки пересечения ограничений
-        for i, (c1, r1) in enumerate(self.lp_constraints):
-            for j, (c2, r2) in enumerate(self.lp_constraints[i+1:], i+1):
-                # Решаем систему: c1[0]*x + c1[1]*y = r1, c2[0]*x + c2[1]*y = r2
-                det = c1[0] * c2[1] - c1[1] * c2[0]
-                if abs(det) > 0.001:
-                    x = (r1 * c2[1] - r2 * c1[1]) / det
-                    y = (c1[0] * r2 - c2[0] * r1) / det
-                    if x >= -0.001 and y >= -0.001:
-                        vertices.append((max(0, x), max(0, y)))
-        
-        # Фильтруем допустимые вершины
-        feasible = []
-        for v in vertices:
-            is_feasible = True
-            for coeffs, rhs in self.lp_constraints:
-                if sum(c * x for c, x in zip(coeffs, v)) > rhs + 0.001:
-                    is_feasible = False
-                    break
-            if is_feasible and v[0] >= -0.001 and v[1] >= -0.001:
-                feasible.append(v)
-        
-        return feasible if feasible else [(0, 0)]
-    
+        for point, value in vertices: self.solution_steps.append(f'x = {tuple(str(v) for v in point)}: f(x) = {value}')
+        self.optimum = max(vertices, key=lambda item:item[1])
+        point, value = self.optimum
+        self.final_answer = 'max = ' + str(value) + ' at (' + ', '.join(str(v) for v in point) + ')'
+
     def get_task_type(self) -> str:
         return "optimization"
     

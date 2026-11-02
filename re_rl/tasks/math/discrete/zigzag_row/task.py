@@ -43,11 +43,9 @@ class ZigzagRowTask(BaseMathTask):
         self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.rows = entringer_rows(self.n)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.corner = self.rows[-1][-1]
-        self.entry = self.rows[-1][self.k]
-        self.answer = self.corner if self.task_type == "corner" else self.entry
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -58,6 +56,22 @@ class ZigzagRowTask(BaseMathTask):
         return texts.t("s1", language, n=self.n, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.rows = entringer_rows(self.n)
+
+    def _recompute_stage_2(self):
+        self.corner = self.rows[-1][-1]
+        self.entry = self.rows[-1][self.k]
+        self.answer = self.corner if self.task_type == 'corner' else self.entry
+
+    def _solve_before_trace(self):
         steps = []
         for index, row in enumerate(self.rows, 1):
             listing = " ".join(str(value) for value in row[1:])
@@ -67,9 +81,11 @@ class ZigzagRowTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

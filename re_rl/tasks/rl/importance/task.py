@@ -48,8 +48,7 @@ class ImportanceRatioTask(BaseMathTask):
             (random.randint(1, self.mag), random.randint(1, self.mag))
             for _ in range(self.count)
         ]
-        self.product, self.above = importance_product(self.pairs)
-        self.answer = self.product if self.task_type == "product" else Fraction(self.above)
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +65,14 @@ class ImportanceRatioTask(BaseMathTask):
         return f"{data} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.product, self.above = importance_product(self.pairs)
+        self.answer = self.product if self.task_type == 'product' else Fraction(self.above)
+
+    def _solve_before_trace(self):
         product = Fraction(1)
         above = 0
         steps = []
@@ -84,11 +91,13 @@ class ImportanceRatioTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
         if self.task_type == "above":
-            return U.verify_int(prediction, self.above)
-        return verify_fraction(prediction, self.product)
+            return verify_scalar(prediction,self.above,self.language)
+        return verify_scalar(prediction,self.product,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

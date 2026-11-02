@@ -71,11 +71,9 @@ class CausalDoTask(BaseMathTask):
         observed = causal_values(self.start, self.rules, 0, 0)
         self.cut = random.randint(1, self.n)
         self.bit = 1 - observed[self.cut] if random.random() < 0.75 else observed[self.cut]
-        self.trace = causal_pair(self.start, self.rules, self.cut, self.bit)
-        self.shift = self.trace[-1][2]
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.after = self.trace[self.k - 1][1]
-        self.answer = self.shift if self.task_type == "shift" else self.after
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -92,6 +90,22 @@ class CausalDoTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = causal_pair(self.start, self.rules, self.cut, self.bit)
+        self.shift = self.trace[-1][2]
+
+    def _recompute_stage_2(self):
+        self.after = self.trace[self.k - 1][1]
+        self.answer = self.shift if self.task_type == 'shift' else self.after
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, old=old, new=new, shift=shift)
             for index, (old, new, shift) in enumerate(self.trace, 1)
@@ -101,9 +115,11 @@ class CausalDoTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

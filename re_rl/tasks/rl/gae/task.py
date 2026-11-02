@@ -55,9 +55,7 @@ class GaeTask(BaseMathTask):
         self.rewards = [random.randint(0, self.mag) for _ in range(self.count)]
         self.values = [random.randint(0, self.mag) for _ in range(self.count + 1)]
         self.t = random.randrange(self.count)
-        self.delta = td_delta(self.rewards, self.values, self.gamma, self.t)
-        self.advantage = gae_advantage(self.rewards, self.values, self.gamma, self.lam, self.t)
-        self.answer = self.advantage if self.task_type == "advantage" else self.delta
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -74,6 +72,15 @@ class GaeTask(BaseMathTask):
         return f"{rule} {data} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.delta = td_delta(self.rewards, self.values, self.gamma, self.t)
+        self.advantage = gae_advantage(self.rewards, self.values, self.gamma, self.lam, self.t)
+        self.answer = self.advantage if self.task_type == 'advantage' else self.delta
+
+    def _solve_before_trace(self):
         factor = self.gamma * self.lam
         acc = Fraction(0)
         steps = []
@@ -89,9 +96,11 @@ class GaeTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return verify_fraction(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

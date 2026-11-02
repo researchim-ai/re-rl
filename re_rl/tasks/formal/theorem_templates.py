@@ -246,7 +246,7 @@ NAT_ARITHMETIC_TEMPLATES = [
     TheoremTemplate(
         name="zero_add",
         theorem="theorem zero_add : ∀ (n : Nat), 0 + n = n := by",
-        proof="intro n\ninduction n with\n| zero => rfl\n| succ n ih => simp [Nat.add_succ, ih]",
+        proof="intro n\ninduction n with\n| zero => rfl\n| succ n ih => simp only [Nat.add_succ, ih]",
         natural_statement={
             "ru": texts.literal('literals.s16'),
             "en": "Prove that 0 + n = n for any natural number n.",
@@ -266,7 +266,7 @@ NAT_ARITHMETIC_TEMPLATES = [
     TheoremTemplate(
         name="add_comm",
         theorem="theorem add_comm' : ∀ (n m : Nat), n + m = m + n := by",
-        proof="intro n m\ninduction n with\n| zero => simp [Nat.zero_add, Nat.add_zero]\n| succ n ih => simp [Nat.succ_add, Nat.add_succ, ih]",
+        proof="intro n m\ninduction n with\n| zero => simp [Nat.zero_add, Nat.add_zero]\n| succ n ih => simp only [Nat.succ_add, Nat.add_succ, ih]",
         natural_statement={
             "ru": texts.literal('literals.s18'),
             "en": "Prove commutativity of addition: n + m = m + n.",
@@ -340,7 +340,7 @@ NAT_ARITHMETIC_TEMPLATES = [
     TheoremTemplate(
         name="add_assoc",
         theorem="theorem add_assoc' : ∀ (a b c : Nat), (a + b) + c = a + (b + c) := by",
-        proof="intro a b c\ninduction c with\n| zero => rfl\n| succ c ih => simp [Nat.add_succ, ih]",
+        proof="intro a b c\ninduction c with\n| zero => rfl\n| succ c ih => simp only [Nat.add_succ, ih]",
         natural_statement={
             "ru": texts.literal('literals.s24'),
             "en": "Prove associativity of addition: (a + b) + c = a + (b + c).",

@@ -14,6 +14,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GramSchmidtTask(BaseMathTask):
     """Ортогонализовать систему векторов (проверка ортогональности и оболочки)."""
 
@@ -40,10 +44,10 @@ class GramSchmidtTask(BaseMathTask):
         coef: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.dim = int(dim if dim is not None else preset.get("dim", 3))
-        self.k = int(k if k is not None else preset.get("k", 2))
+        self.dim = integer(dim if dim is not None else preset.get("dim", 3), minimum=1)
+        self.k = integer(k if k is not None else preset.get("k", 2), minimum=1)
         self.k = min(self.k, self.dim)
-        self.coef = int(coef if coef is not None else preset.get("coef", 4))
+        self.coef = integer(coef if coef is not None else preset.get("coef", 4), minimum=1)
         self.augment = augment
 
         self._build()
@@ -70,7 +74,20 @@ class GramSchmidtTask(BaseMathTask):
     def _fmt_vectors(vecs: List[sp.Matrix]) -> str:
         return ", ".join("(" + ", ".join(str(v[i]) for i in range(v.rows)) + ")" for v in vecs)
 
+    def _recompute_execution(self):
+        self._ortho = []
+        for vector in self._vectors:
+            residual = sp.Matrix(vector)
+            for previous in self._ortho:
+                projection = vector.dot(previous) / previous.dot(previous)
+                residual -= projection * previous
+            self._ortho.append(residual)
+
+    @recorded_solver(('_vectors',), derived=('_ortho', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["gram_schmidt"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = self._fmt_vectors(self._ortho)
@@ -83,8 +100,7 @@ class GramSchmidtTask(BaseMathTask):
         import numpy as np
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         nums = extract_numbers(extract_answer_text(prediction))
         if len(nums) != self.dim * self.k:
             return 0.0

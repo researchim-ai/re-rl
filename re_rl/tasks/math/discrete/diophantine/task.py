@@ -20,6 +20,9 @@ def _ext_gcd(a: int, b: int) -> Tuple[int, int, int]:
     return (g, y1, x1 - (a // b) * y1)
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DiophantineTask(BaseMathTask):
     """Найти целочисленное решение a·x + b·y = c (расширенный Евклид)."""
 
@@ -65,7 +68,15 @@ class DiophantineTask(BaseMathTask):
         self.x_sol = x0 * (self.c // g)
         self.y_sol = y0 * (self.c // g)
 
+    def _recompute_execution(self):
+        g, x, y = _ext_gcd(self.a, self.b)
+        self.x_sol, self.y_sol = x * (self.c // g), y * (self.c // g)
+
+    @recorded_solver(('a', 'b', 'c'), derived=('final_answer', 'x_sol', 'y_sol'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["diophantine"]
         self.solution_steps.append(
             get_template(section, "step_setup", self.language, augment=False,
@@ -80,8 +91,7 @@ class DiophantineTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction).replace("−", "-")
         nums = [int(t) for t in re.findall(r"-?\d+", text)]
         if len(nums) < 2:

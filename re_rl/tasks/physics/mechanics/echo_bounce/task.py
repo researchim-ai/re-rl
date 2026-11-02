@@ -53,11 +53,9 @@ class EchoBounceTask(BaseMathTask):
         self.length = max(3, int(p["L"]))
         self.start = random.randint(1, self.length - 1)
         self.direction = random.choice((1, -1))
-        self.hits = echo_hits(self.length, self.start, self.direction, self.n)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.last = self.hits[-1][0]
-        self.at_k = self.hits[self.k - 1][0]
-        self.answer = self.last if self.task_type == "last" else self.at_k
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +66,22 @@ class EchoBounceTask(BaseMathTask):
         return texts.t(key, language, length=self.length, start=self.start, way=way, n=self.n, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.hits = echo_hits(self.length, self.start, self.direction, self.n)
+
+    def _recompute_stage_2(self):
+        self.last = self.hits[-1][0]
+        self.at_k = self.hits[self.k - 1][0]
+        self.answer = self.last if self.task_type == 'last' else self.at_k
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, time=time, wall=wall)
             for index, (time, wall) in enumerate(self.hits, 1)
@@ -77,9 +91,11 @@ class EchoBounceTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

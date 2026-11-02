@@ -29,6 +29,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CombinatoricsTask(BaseMathTask):
     """Комбинаторные задачи."""
     
@@ -185,6 +188,7 @@ class CombinatoricsTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('divisors', 'groups', 'k', 'm', 'n', 'task_type'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

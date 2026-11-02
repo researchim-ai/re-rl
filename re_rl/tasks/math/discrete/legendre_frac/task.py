@@ -52,11 +52,7 @@ class LegendreFracTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.point = random.choice((2, 3))
-        self.trace = legendre_trace(self.n, self.point)
-        self.numer, self.denom = self.trace[-1]
-        library = sp.legendre(self.n, self.point).as_numer_denom()
-        assert (self.numer, self.denom) == (int(library[0]), int(library[1]))
-        self.answer = self.numer if self.task_type == "numer" else self.denom
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +62,17 @@ class LegendreFracTask(BaseMathTask):
         return texts.t(key, language, n=self.n, point=self.point)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = legendre_trace(self.n, self.point)
+        self.numer, self.denom = self.trace[-1]
+        library = sp.legendre(self.n, self.point).as_numer_denom()
+        assert (self.numer, self.denom) == (int(library[0]), int(library[1]))
+        self.answer = self.numer if self.task_type == 'numer' else self.denom
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, n=0, numer=self.trace[0][0], denom=self.trace[0][1]),
             texts.t("s2", self.language, n=1, numer=self.trace[1][0], denom=self.trace[1][1]),
@@ -80,9 +87,11 @@ class LegendreFracTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

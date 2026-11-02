@@ -19,6 +19,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 _Z_CRIT = {0.05: 1.959963985, 0.01: 2.575829304, 0.10: 1.644853627}
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class HypothesisTestingTask(BaseMathTask):
     """Двусторонний z-тест: reject / not reject (точное решение)."""
 
@@ -74,7 +77,16 @@ class HypothesisTestingTask(BaseMathTask):
         self._reject = abs(self.z) > zc
         self._decision = "reject" if self._reject else "not reject"
 
+    def _recompute_execution(self):
+        self.z = (self.mean - self.mu0) * math.sqrt(self.n) / self.sigma
+        self._reject = abs(self.z) > _Z_CRIT[self.alpha]
+        self._decision = 'reject' if self._reject else 'not reject'
+
+    @recorded_solver(('alpha', 'mean', 'mu0', 'n', 'sigma'), derived=('_decision', '_reject', 'final_answer', 'z'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["hypothesis_testing"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         self.solution_steps.append(
@@ -85,8 +97,7 @@ class HypothesisTestingTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction).strip().lower()
         neg_markers = ["not reject", "not_reject", texts.t('s0', self.language), texts.t('s1', self.language),
                        texts.t('s2', self.language), texts.t('s3', self.language), texts.t('s4', self.language), "accept"]

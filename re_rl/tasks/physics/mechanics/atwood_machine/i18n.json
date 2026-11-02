@@ -35,12 +35,18 @@
     "s11": {
       "ru": "with_pulley_mass",
       "en": "with_pulley_mass"
+    },
+    "massive_answer": {
+      "ru": "a = {a} м/с², T₁ = {t1} Н, T₂ = {t2} Н",
+      "en": "a = {a} m/s², T₁ = {t1} N, T₂ = {t2} N"
     }
   },
   "literals": {
     "s0": "with_pulley_mass",
     "s2": "with_pulley_mass",
-    "s3": "with_pulley_mass"
+    "s3": "with_pulley_mass",
+    "answer_acceleration_unit": "(?:m/s²|м/с²|m/s\\^2|м/с\\^2)?",
+    "answer_tension_unit": "(?:N|Н)?"
   },
   "prompt": {
     "instructions": {
@@ -49,12 +55,12 @@
     },
     "problem": {
       "basic": {
-        "ru": "Два груза массами m₁ = {m1} кг и m₂ = {m2} кг связаны нерастяжимой нитью, перекинутой через невесомый блок. Найдите ускорение системы и натяжение нити.",
-        "en": "Two masses m₁ = {m1} kg and m₂ = {m2} kg are connected by an inextensible string over a massless pulley. Find the acceleration and string tension."
+        "ru": "Два груза массами m₁ = {m1} кг и m₂ = {m2} кг связаны нерастяжимой нитью, перекинутой через невесомый блок. Найдите ускорение системы и натяжение нити. Положительное ускорение соответствует движению m₁ вниз; нить невесома, трения нет.",
+        "en": "Two masses m₁ = {m1} kg and m₂ = {m2} kg are connected by an inextensible string over a massless pulley. Find the acceleration and string tension. Positive acceleration means m₁ moves downward; the string is massless and there is no friction."
       },
       "with_pulley_mass": {
-        "ru": "Два груза массами m₁ = {m1} кг и m₂ = {m2} кг связаны нитью через блок массой M = {M} кг и радиусом R = {R} м. Найдите ускорение системы.",
-        "en": "Two masses m₁ = {m1} kg and m₂ = {m2} kg are connected via a pulley of mass M = {M} kg and radius R = {R} m. Find the acceleration."
+        "ru": "Два груза m₁ = {m1} кг и m₂ = {m2} кг связаны невесомой нерастяжимой нитью через однородный диск массой M = {M} кг и радиусом R = {R} м. Нить не проскальзывает; трения в оси нет. Найдите ускорение (положительное, если m₁ движется вниз) и натяжения T₁, T₂ со стороны каждого груза.",
+        "en": "Masses m₁ = {m1} kg and m₂ = {m2} kg are connected by a massless inextensible string over a uniform disk of mass M = {M} kg and radius R = {R} m. The string does not slip and the axle is frictionless. Find acceleration (positive when m₁ moves downward) and tensions T₁, T₂ on each side."
       }
     },
     "steps": {

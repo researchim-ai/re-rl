@@ -48,10 +48,7 @@ class VerletPushTask(BaseMathTask):
         self.place = random.randint(0, 3)
         self.speed = random.randint(-2, 2)
         self.accels = [random.choice([-4, -2, 2, 4]) for _ in range(self.n)]
-        self.trace = verlet_trace(self.place, self.speed, self.accels)
-        self.final_place = self.trace[-1][0]
-        self.final_speed = self.trace[-1][1]
-        self.answer = self.final_place if self.task_type == "place" else self.final_speed
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -62,6 +59,16 @@ class VerletPushTask(BaseMathTask):
         return texts.t(key, language, n=self.n, place=self.place, speed=self.speed, accels=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = verlet_trace(self.place, self.speed, self.accels)
+        self.final_place = self.trace[-1][0]
+        self.final_speed = self.trace[-1][1]
+        self.answer = self.final_place if self.task_type == 'place' else self.final_speed
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, accel=accel, place=place, speed=speed)
             for index, (accel, (place, speed)) in enumerate(zip(self.accels, self.trace), 1)
@@ -71,9 +78,11 @@ class VerletPushTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

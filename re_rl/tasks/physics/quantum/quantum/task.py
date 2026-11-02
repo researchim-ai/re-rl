@@ -23,6 +23,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class QuantumTask(BaseMathTask):
     """Генератор задач по квантовой механике."""
     
@@ -146,6 +149,7 @@ class QuantumTask(BaseMathTask):
             )
         return ""
     
+    @recorded_solver(('angle', 'box_length', 'c', 'delta_x', 'e', 'freq', 'h', 'm_e', 'mass', 'n', 'n1', 'n2', 'task_type', 'velocity', 'wavelength', 'work_function'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("quantum", {}).get("steps", {})

@@ -55,10 +55,7 @@ class SimpsonPoolTask(BaseMathTask):
                 random.randint(0, total_a), total_a,
                 random.randint(0, total_b), total_b,
             ))
-        self.trace = simpson_trace(self.groups)
-        self.local = self.trace[-1][0]
-        self.pooled = self.trace[-1][1]
-        self.answer = self.local if self.task_type == "local" else self.pooled
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -74,6 +71,16 @@ class SimpsonPoolTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = simpson_trace(self.groups)
+        self.local = self.trace[-1][0]
+        self.pooled = self.trace[-1][1]
+        self.answer = self.local if self.task_type == 'local' else self.pooled
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, local=local, pooled=pooled)
             for index, (local, pooled) in enumerate(self.trace, 1)
@@ -83,9 +90,11 @@ class SimpsonPoolTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

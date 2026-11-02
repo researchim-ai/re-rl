@@ -13,6 +13,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GeneratingFunctionTask(BaseMathTask):
     """Найти коэффициент при x^n в разложении производящей функции."""
 
@@ -72,7 +75,15 @@ class GeneratingFunctionTask(BaseMathTask):
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        series = sp.series(self._gf, self.x, 0, self.n + 1).removeO()
+        self._coeff = int(sp.expand(series).coeff(self.x, self.n))
+
+    @recorded_solver(('_gf', 'x', 'n'), derived=('_coeff', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["generating_function"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = str(self._coeff)
@@ -85,8 +96,7 @@ class GeneratingFunctionTask(BaseMathTask):
         import re
         from re_rl.tasks.math._verify_utils import extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         nums = re.findall(r"-?\d+", extract_answer_text(prediction).replace("−", "-"))
         if not nums:
             return 0.0

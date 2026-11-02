@@ -276,7 +276,13 @@ class RiverCrossingTask(BaseMathTask):
         steps = []
         
         if not self.solution_path:
-            self.solution_steps = [templates["problem"]["classic"][self.language]]
+            if self.problem_type == 'classic':
+                initial, goal = (0,0,0,0), (1,1,1,1)
+            elif self.problem_type == 'jealous_husbands':
+                initial, goal = (0,0), ((1 << (2*self.num_couples))-1,1)
+            else:
+                initial, goal = (self.missionaries,self.cannibals,0), (0,0,1)
+            self.solution_steps = [texts.t('search_exhausted', self.language, initial=initial, goal=goal)]
             self.final_answer = PROMPT_TEMPLATES["default"]["no_solution"][self.language]
             return
         

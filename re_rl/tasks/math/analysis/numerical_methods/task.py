@@ -46,6 +46,7 @@ class NumericalMethodsTask(BaseMathTask):
         self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
         self.augment = augment
         self._build()
+        if self.task_type=="newton":self.newton_coeffs=(1,-2*self.r,self.r*self.r)
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -109,6 +110,14 @@ class NumericalMethodsTask(BaseMathTask):
         return ((texts.t('s0', language, root=self.root, span=self.span, steps=self.steps)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         if self.task_type == "newton":
             f = (self.x0 - self.r) ** 2
             fp = 2 * (self.x0 - self.r)
@@ -125,12 +134,9 @@ class NumericalMethodsTask(BaseMathTask):
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=shown)))]
         self.final_answer = shown
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        if self.task_type == "trapezoid":
-            return U.verify_value(prediction, float(self.value), tol=1e-6)
-        return U.verify_int(prediction, int(self.answer))
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

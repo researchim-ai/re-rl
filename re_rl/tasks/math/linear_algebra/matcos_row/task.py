@@ -90,10 +90,7 @@ class MatcosRowTask(BaseMathTask):
         self.b = random.randint(-1, 1)
         self.c = random.randint(-1, 1)
         self.d = random.randint(-1, 1)
-        self.trace = matcos_trace(self.a, self.b, self.c, self.d, self.n)
-        self.cos = self.trace[-1][0]
-        self.sin = self.trace[-1][4]
-        self.answer = self.cos if self.task_type == "cos" else self.sin
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -103,6 +100,16 @@ class MatcosRowTask(BaseMathTask):
         return texts.t(key, language, n=self.n, a=self.a, b=self.b, c=self.c, d=self.d)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = matcos_trace(self.a, self.b, self.c, self.d, self.n)
+        self.cos = self.trace[-1][0]
+        self.sin = self.trace[-1][4]
+        self.answer = self.cos if self.task_type == 'cos' else self.sin
+
+    def _solve_before_trace(self):
         steps = []
         for index, row in enumerate(self.trace):
             payload = dict(
@@ -118,9 +125,11 @@ class MatcosRowTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

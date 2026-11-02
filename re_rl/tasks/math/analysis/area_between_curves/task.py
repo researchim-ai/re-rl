@@ -40,15 +40,26 @@ class AreaBetweenCurvesTask(BaseMathTask):
         span: Optional[int] = None,
         gdeg: Optional[int] = None,
         kmax: Optional[int] = None,
+        f=None,g=None,a=None,b=None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.span = int(span if span is not None else preset.get("span", 4))
-        self.gdeg = int(gdeg if gdeg is not None else preset.get("gdeg", 2))
-        self.kmax = int(kmax if kmax is not None else preset.get("kmax", 4))
+        from re_rl.tasks.remaining_exact_models import integer
+        self.span = integer(span if span is not None else preset.get("span",4))
+        self.gdeg = integer(gdeg if gdeg is not None else preset.get("gdeg",2))
+        self.kmax = integer(kmax if kmax is not None else preset.get("kmax",4))
+        if not 1<=self.span<=1000 or not 0<=self.gdeg<=8 or not 1<=self.kmax<=10**6:raise ValueError("invalid_polynomial_generator_parameters")
         self.augment = augment
 
         self.x = sp.Symbol("x")
-        self._build()
+        supplied=(f,g,a,b)
+        if any(v is not None for v in supplied):
+            if not all(v is not None for v in supplied):raise ValueError("incomplete_curve_inputs")
+            from .solver import polynomial
+            from re_rl.tasks.physics.conservation_models import number
+            self._f=polynomial(f,self.x).as_expr();self._g=polynomial(g,self.x).as_expr()
+            self.a,self.b=number(a),number(b)
+            if self.a>self.b:raise ValueError("reversed_interval")
+        else:self._build()
 
         description = get_template(
             PROMPT_TEMPLATES[texts.t('s2', language)], "problem", language,
@@ -78,30 +89,20 @@ class AreaBetweenCurvesTask(BaseMathTask):
             p = sp.Integer(k)
         self._g = sp.expand(g)
         self._f = sp.expand(g + p)
-        self._area = sp.integrate(p, (x, self.a, self.b))
 
     @staticmethod
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
     def solve(self):
-        section = PROMPT_TEMPLATES[texts.t('s1', self.language)]
-        self.solution_steps.append(
-            get_template(section, "step_setup", self.language, augment=False, a=self.a, b=self.b)
-        )
-        result = str(self._area)
-        self.solution_steps.append(
-            get_template(section, "step_result", self.language, augment=False, result=result)
-        )
-        self.final_answer = result
+        from re_rl.tasks.reviewed_solvers import solve_reviewed
+        solve_reviewed(self)
 
-    def verify(self, prediction: str) -> float:
-        from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
+    def _solve_before_trace(self):self.solve()
 
-        if self.final_answer is None:
-            self.solve()
-        nums = extract_numbers(extract_answer_text(prediction))
-        return 1.0 if numbers_match(nums[-1:], [float(self._area)]) else 0.0
+    def verify(self,prediction):
+        from .solver import verify_task
+        return verify_task(self,prediction)
 
     @classmethod
     def generate_random_task(

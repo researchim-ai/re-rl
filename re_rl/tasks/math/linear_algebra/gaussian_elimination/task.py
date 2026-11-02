@@ -16,6 +16,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GaussianEliminationTask(BaseMathTask):
     """Решить систему линейных уравнений методом Гаусса (числовая проверка)."""
 
@@ -42,9 +46,9 @@ class GaussianEliminationTask(BaseMathTask):
         sol: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.size = int(size if size is not None else preset.get("size", 3))
-        self.coef = int(coef if coef is not None else preset.get("coef", 5))
-        self.sol_max = int(sol if sol is not None else preset.get("sol", 5))
+        self.size = integer(size if size is not None else preset.get("size", 3), minimum=1)
+        self.coef = integer(coef if coef is not None else preset.get("coef", 5), minimum=1)
+        self.sol_max = integer(sol if sol is not None else preset.get("sol", 5), minimum=0)
         self.augment = augment
 
         self._build()
@@ -78,7 +82,26 @@ class GaussianEliminationTask(BaseMathTask):
             lines.append(" + ".join(terms) + f" = {self._b[i]}")
         return "\n".join(lines)
 
+    def _recompute_execution(self):
+        rows = [[sp.Rational(v) for v in self._A.row(i)] + [sp.Rational(self._b[i])] for i in range(self._A.rows)]
+        n = len(rows)
+        for col in range(n):
+            pivot = next(i for i in range(col, n) if rows[i][col] != 0)
+            rows[col], rows[pivot] = rows[pivot], rows[col]
+            scale = rows[col][col]
+            rows[col] = [v / scale for v in rows[col]]
+            for i in range(n):
+                if i != col:
+                    scale = rows[i][col]
+                    rows[i] = [a - scale*b for a,b in zip(rows[i], rows[col])]
+        self._x = sp.Matrix([row[-1] for row in rows])
+        self._solution = [float(v) for v in self._x]
+
+    @recorded_solver(('_A', '_b', 'size'), derived=('_solution', '_x', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["gaussian_elimination"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = ", ".join(f"x{i + 1} = {self._x[i]}" for i in range(self.size))
@@ -91,8 +114,7 @@ class GaussianEliminationTask(BaseMathTask):
         import re
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction)
         # Убираем метки переменных (x1, x_2, X3, х1 ...), чтобы их индексы не
         # попали в извлечённые числа.

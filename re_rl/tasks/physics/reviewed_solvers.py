@@ -45,6 +45,9 @@ def mobile(tree):
 
 def solve_physics(task, name, trace):
     kind = task.task_type
+    if name == "error_propagation":
+        from re_rl.tasks.physics.measurements.error_propagation.solver import prepare_task
+        return prepare_task(task,trace.events),True
     if name in ('kinematics','projectile_motion'):
         from re_rl.tasks.physics.trajectory_models import prepare_task
         return prepare_task(task,trace.events),True

@@ -84,12 +84,9 @@ class UnitPropTask(BaseMathTask):
             need = random.randint(0, 1)
             target = random.randint(0, 1)
             self.rules.append((source, need, dest, target))
-        self.trace, self.values = unit_trace(self.start, self.rules)
-        _forced_by_z3(self.start, self.rules, self.values)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.bit = 2 if self.values[self.k] is None else self.values[self.k]
-        self.trues = self.trace[-1][1]
-        self.answer = self.bit if self.task_type == "bit" else self.trues
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -102,6 +99,23 @@ class UnitPropTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, rules=rules, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace, self.values = unit_trace(self.start, self.rules)
+        _forced_by_z3(self.start, self.rules, self.values)
+
+    def _recompute_stage_2(self):
+        self.bit = 2 if self.values[self.k] is None else self.values[self.k]
+        self.trues = self.trace[-1][1]
+        self.answer = self.bit if self.task_type == 'bit' else self.trues
+
+    def _solve_before_trace(self):
         steps = [texts.t("s2", self.language, i=1, shown=self.trace[0][0], trues=self.trace[0][1])]
         for index, ((source, need, dest, target), (shown, trues)) in enumerate(
             zip(self.rules, self.trace[1:]), 2
@@ -115,9 +129,11 @@ class UnitPropTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

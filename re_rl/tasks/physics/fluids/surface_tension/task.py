@@ -15,6 +15,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SurfaceTensionTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """h = 2σ/(ρgr); ΔP = kσ/r (k=2 капля, k=4 мыльный пузырь); F = 2σL."""
 
@@ -73,6 +76,7 @@ class SurfaceTensionTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(obj=obj, r=self.r, sigma=self.sigma)
         return p.format(L=self.L, sigma=self.sigma)
 
+    @recorded_solver(('L', 'k', 'r', 'rho', 'sigma', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["surface_tension"]["steps"]

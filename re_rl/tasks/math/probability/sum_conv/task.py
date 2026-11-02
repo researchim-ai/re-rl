@@ -65,10 +65,7 @@ class SumConvTask(BaseMathTask):
         self.left = [(value, random.randint(1, 3)) for value in (0, 1, 2)]
         self.right = [(random.randint(0, 3), random.randint(1, 3)) for _ in range(self.n)]
         self.target = self.left[0][0] + self.right[0][0]
-        self.trace = conv_trace(self.left, self.right, self.target)
-        self.hit = self.trace[-1][0]
-        self.moment = self.trace[-1][1]
-        self.answer = self.hit if self.task_type == "hit" else self.moment
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -84,6 +81,16 @@ class SumConvTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = conv_trace(self.left, self.right, self.target)
+        self.hit = self.trace[-1][0]
+        self.moment = self.trace[-1][1]
+        self.answer = self.hit if self.task_type == 'hit' else self.moment
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, hit=hit, moment=moment)
             for index, (hit, moment) in enumerate(self.trace, 1)
@@ -93,9 +100,11 @@ class SumConvTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

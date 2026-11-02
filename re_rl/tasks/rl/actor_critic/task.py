@@ -49,20 +49,26 @@ class ActorCriticTask(BaseMathTask):
     }
 
     def __init__(self, task_type: str = None, language="ru", detail_level=3, difficulty=5,
-                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, **kwargs):
+                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, states=None, jumps=None, k=None, **kwargs):
         p = self._interpolate_difficulty(difficulty)
-        self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
+        selected=random.choice(self.TASK_TYPES) if task_type is None else task_type
+        if not isinstance(selected,str):raise ValueError("invalid_task_type")
+        self.task_type=selected.lower()
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.states = max(2, int(p["s"]))
+        self.states = max(2, int(p["s"])) if states is None else states
+        if isinstance(self.states,bool) or not isinstance(self.states,int) or not 1<=self.states<=512:raise ValueError("invalid_state_count")
         limit = max(1, int(p["m"]))
         self.jumps = [
             (random.randrange(self.states), random.randrange(2),
              random.randint(-limit, limit), random.randrange(self.states))
             for _ in range(self.n)
-        ]
+        ] if jumps is None else jumps
+        self.n=len(self.jumps) if isinstance(self.jumps,(list,tuple)) else 0
+        self.k=random.randint(1,self.states) if k is None else k
+        from re_rl.tasks.agent_step_models import validate
+        validate(self)
         self.trace, self.values, self.prefs = critic_trace(self.states, self.jumps)
-        self.k = random.randint(1, self.states)
         self.value = self.values[self.k - 1]
         self.action = preferred_action(self.prefs[self.k - 1])
         self.answer = self.value if self.task_type == "value" else self.action
@@ -79,6 +85,10 @@ class ActorCriticTask(BaseMathTask):
         return texts.t(key, language, states=self.states, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.agent_step_models import solve
+        solve(self)
+
+    def _solve_before_trace(self):
         steps = []
         for index, ((state, action, reward, nxt), (delta, value, left, right)) in enumerate(
             zip(self.jumps, self.trace), 1,
@@ -94,10 +104,9 @@ class ActorCriticTask(BaseMathTask):
         self.solution_steps = steps
         self.final_answer = str(self.answer)
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        return U.verify_int(prediction, self.answer)
+    def verify(self,prediction):
+        from re_rl.tasks.agent_step_models import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

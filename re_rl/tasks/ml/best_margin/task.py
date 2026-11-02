@@ -55,9 +55,7 @@ class BestMarginTask(BaseMathTask):
         ]
         self.pairs[0] = (self.pairs[0][0], 1)
         self.pairs[1] = (self.pairs[1][0], 0)
-        self.trace = margin_trace(self.pairs)
-        self.pos, _, self.margin = self.trace[-1]
-        self.answer = self.margin if self.task_type == "margin" else self.pos
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +66,15 @@ class BestMarginTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = margin_trace(self.pairs)
+        self.pos, _, self.margin = self.trace[-1]
+        self.answer = self.margin if self.task_type == 'margin' else self.pos
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, pos=pos, neg=neg, margin=margin)
             for index, (pos, neg, margin) in enumerate(self.trace, 1)
@@ -77,9 +84,11 @@ class BestMarginTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

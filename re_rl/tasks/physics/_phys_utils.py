@@ -34,7 +34,7 @@ def fmt(value: float, precision: int = 6) -> str:
     return f"{value:.{precision}g}"
 
 
-def _close(a: float, b: float, rtol: float = 0.02, atol: float = 1e-9) -> bool:
+def _close(a: float, b: float, rtol: float = 0.02, atol: float = 0.0) -> bool:
     return abs(a - b) <= atol + rtol * max(abs(a), abs(b))
 
 
@@ -49,15 +49,14 @@ class NumericPhysicsVerifyMixin:
     _answer_numbers: List[float]
 
     def verify(self, prediction: str) -> float:  # type: ignore[override]
-        if getattr(self, "final_answer", None) is None:
-            self.solve()
+        self.solve()
         ref = getattr(self, "_answer_numbers", None)
         if not ref:
             from re_rl.rewards import compute_correctness_score
             return compute_correctness_score(self.TASK_TYPE, str(self.final_answer), prediction)
         cleaned = _LABEL_RE.sub(" ", extract_answer_text(prediction))
         nums = extract_numbers(cleaned)
-        if len(nums) < len(ref):
+        if len(nums) != len(ref):
             return 0.0
         cand = nums[-len(ref):]
         return 1.0 if all(_close(a, b) for a, b in zip(cand, ref)) else 0.0

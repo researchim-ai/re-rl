@@ -47,10 +47,9 @@ class QuorumRiseTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.start = random.randint(1, max(1, int(p["q"])))
         self.votes = [random.randint(0, max(1, int(p["v"]))) for _ in range(self.n)]
-        self.passed, self.final_quorum, self.trace = play_votes(self.votes, self.start)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.before = self.trace[self.k - 1][0]
-        self.answer = self.passed if self.task_type == "passed" else self.before
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -61,6 +60,21 @@ class QuorumRiseTask(BaseMathTask):
         return texts.t(key, language, n=self.n, q0=self.start, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.passed, self.final_quorum, self.trace = play_votes(self.votes, self.start)
+
+    def _recompute_stage_2(self):
+        self.before = self.trace[self.k - 1][0]
+        self.answer = self.passed if self.task_type == 'passed' else self.before
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, before=before, votes=ballot, ok=ok, after=after)
             for index, ((before, ok, after), ballot) in enumerate(zip(self.trace, self.votes), 1)
@@ -71,9 +85,11 @@ class QuorumRiseTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

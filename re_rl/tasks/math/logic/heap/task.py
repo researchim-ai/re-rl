@@ -39,6 +39,9 @@ def heapify(values: List[int]) -> List[int]:
     return heap
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class HeapTask(BaseMathTask):
     TASK_TYPE = "heap_array"
     TASK_TYPES = ["heapify", "sift"]
@@ -83,6 +86,14 @@ class HeapTask(BaseMathTask):
             ask = ((texts.t('s2', language, data=data)))
         return f"{rule} {ask}"
 
+    def _recompute_execution(self):
+        self.answer_list = list(self.source)
+        if self.task_type == 'heapify':
+            self.answer_list = heapify(self.source)
+        else:
+            sift_down(self.answer_list, 0)
+
+    @recorded_solver(('source', 'task_type'), derived=('answer_list', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         shown = ", ".join(map(str, self.answer_list))
         self.solution_steps = [
@@ -92,8 +103,7 @@ class HeapTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return U.verify_int_sequence(prediction, self.answer_list)
 
     @classmethod

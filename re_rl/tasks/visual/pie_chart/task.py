@@ -19,6 +19,9 @@ from re_rl.tasks.math.logic import _logic_utils as U
 _PIE_COLORS = ["#268bd2", "#dc322f", "#2aa198", "#b58900", "#6c71c4", "#859900", "#d33682"]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PieChartReadTask(VisualTaskMixin, BaseMathTask):
     TASK_TYPE = texts.literal('literals.s6')
     TASK_TYPES = ["largest", "smallest"]
@@ -64,6 +67,11 @@ class PieChartReadTask(VisualTaskMixin, BaseMathTask):
             return ((texts.t('s3', language)))
         return ((texts.t('s0', language)))
 
+    def _recompute_execution(self):
+        self.i_max = max(range(len(self.values)), key=lambda i: self.values[i])
+        self.i_min = min(range(len(self.values)), key=lambda i: self.values[i])
+
+    @recorded_solver(('values', 'labels', 'task_type'), derived=('final_answer', 'i_max', 'i_min'), prepare='_recompute_execution')
     def solve(self):
         idx = self.i_max if self.task_type == "largest" else self.i_min
         lbl = self.labels[idx]
@@ -75,8 +83,7 @@ class PieChartReadTask(VisualTaskMixin, BaseMathTask):
         self._label = lbl
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return U.verify_label(prediction, [self._label])
 
     @classmethod

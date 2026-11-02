@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 from re_rl.tasks.math.logic.misc_logic_shared.base import _MiscBase
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MontyHallTask(_MiscBase):
     TASK_TYPE = "monty_hall"
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {i: {} for i in range(1, 11)}
@@ -34,6 +37,11 @@ class MontyHallTask(_MiscBase):
         q = ((texts.t('s0', language)))
         return base + q
 
+    def _recompute_execution(self):
+        self.prob = Fraction(self.n - 1, self.n * (self.n - 2))
+        self.value = float(self.prob)
+
+    @recorded_solver(('n',), derived=('final_answer', 'prob', 'value'), prepare='_recompute_execution')
     def solve(self):
         self.solution_steps = [
             ((texts.t('s3', self.language))),
@@ -42,6 +50,5 @@ class MontyHallTask(_MiscBase):
         self.final_answer = f"{self.prob.numerator}/{self.prob.denominator}"
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return U.verify_value(prediction, self.value, tol=1e-2)

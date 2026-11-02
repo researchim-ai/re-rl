@@ -12,6 +12,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class NimGameTask(BaseMathTask):
     """
     Генерирует и анализирует позиции в игре Ним.
@@ -29,6 +32,8 @@ class NimGameTask(BaseMathTask):
       - difficulty 9-10: 5+ кучек, большие числа
     """
     
+    TASK_TYPES = ['find_winner', 'find_move']
+
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {
         1: {"num_piles": 2, "max_size": 3},
         2: {"num_piles": 2, "max_size": 5},
@@ -145,6 +150,11 @@ class NimGameTask(BaseMathTask):
         
         return problem_text
 
+    def _recompute_execution(self):
+        self.nim_sum = self._compute_nim_sum(self.piles)
+        self.winning_move = self._find_winning_move() if self.nim_sum else None
+
+    @recorded_solver(('piles', 'task_type'), derived=('final_answer', 'nim_sum', 'winning_move'), prepare='_recompute_execution')
     def solve(self):
         """Генерирует пошаговое решение."""
         templates = PROMPT_TEMPLATES["nim_game"]

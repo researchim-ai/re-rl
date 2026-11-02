@@ -55,10 +55,7 @@ class JohnsonSpanTask(BaseMathTask):
         limit = max(2, int(p["m"]))
         self.machine_a = [random.randint(1, limit) for _ in range(self.n)]
         self.machine_b = [random.randint(1, limit) for _ in range(self.n)]
-        self.order = johnson_order(self.machine_a, self.machine_b)
-        self.makespan, self.trace = completion(self.order, self.machine_a, self.machine_b)
-        self.idle = self.makespan - sum(self.machine_b)
-        self.answer = self.makespan if self.task_type == "makespan" else self.idle
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -72,6 +69,16 @@ class JohnsonSpanTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.order = johnson_order(self.machine_a, self.machine_b)
+        self.makespan, self.trace = completion(self.order, self.machine_a, self.machine_b)
+        self.idle = self.makespan - sum(self.machine_b)
+        self.answer = self.makespan if self.task_type == 'makespan' else self.idle
+
+    def _solve_before_trace(self):
         front = texts.t("s4", self.language)
         back = texts.t("s5", self.language)
         steps = []
@@ -87,9 +94,11 @@ class JohnsonSpanTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

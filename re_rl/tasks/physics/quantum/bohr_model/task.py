@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class BohrModelTask(BaseMathTask):
     """Задачи на модель атома Бора."""
     
@@ -53,6 +56,7 @@ class BohrModelTask(BaseMathTask):
             text += t["problem"]["ionization"][self.language].format(n=self.n)
         return text
 
+    @recorded_solver(('E1', 'a0', 'c', 'eV', 'h', 'n', 'n1', 'n2', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["bohr_model"]
         steps = []

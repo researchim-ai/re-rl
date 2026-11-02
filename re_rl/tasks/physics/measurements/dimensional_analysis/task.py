@@ -10,6 +10,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DimensionalAnalysisTask(BaseMathTask):
     """Задачи на анализ размерностей."""
     
@@ -39,7 +42,8 @@ class DimensionalAnalysisTask(BaseMathTask):
             self.formula_key = random.choice(valid_formulas)
         else:
             self.formula_key = random.choice(list(self.FORMULAS.keys()))
-        self.formula_data = self.FORMULAS[self.formula_key]
+        self.formula_data = dict(self.FORMULAS[self.formula_key])
+        self.formula_expression = self.formula_data['formula']
         
         problem_text = self._create_problem_text()
         super().__init__(problem_text, language, detail_level, output_format)
@@ -57,6 +61,21 @@ class DimensionalAnalysisTask(BaseMathTask):
             text += t["problem"]["find_units"][self.language].format(formula=self.formula_data["formula"])
         return text
 
+    def _recompute_dimensions(self):
+        from re_rl.tasks.physics.dimension_execution import dimensions, format_dimensions
+        left, right = self.formula_expression.split('=')
+        self.left_dimensions = dimensions(left.strip())
+        self.right_dimensions = dimensions(right.strip())
+        self.formula_data = dict(formula=self.formula_expression,
+                                 correct=self.left_dimensions == self.right_dimensions,
+                                 dims=format_dimensions(self.right_dimensions),
+                                 dims_left=format_dimensions(self.left_dimensions),
+                                 dims_right=format_dimensions(self.right_dimensions))
+        if self.task_type == 'derive_formula':
+            self.gravity_power = -1 / 2
+            self.length_power = -self.gravity_power
+
+    @recorded_solver(('formula_expression', 'task_type'), derived=('_answer_numbers', 'final_answer', 'formula_data', 'left_dimensions', 'right_dimensions'), prepare='_recompute_dimensions')
     def solve(self):
         t = PROMPT_TEMPLATES["dimensional_analysis"]
         steps = []

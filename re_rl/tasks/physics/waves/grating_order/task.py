@@ -43,11 +43,9 @@ class GratingOrderTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.spacing = max(1, int(p["d"]))
         self.waves = [random.randint(1, self.spacing + 2) for _ in range(self.n)]
-        self.trace = grating_trace(self.spacing, self.waves)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.orders = self.trace[self.k - 1][0]
-        self.total = self.trace[-1][1]
-        self.answer = self.orders if self.task_type == "orders" else self.total
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -58,6 +56,22 @@ class GratingOrderTask(BaseMathTask):
         return texts.t(key, language, spacing=self.spacing, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = grating_trace(self.spacing, self.waves)
+
+    def _recompute_stage_2(self):
+        self.orders = self.trace[self.k - 1][0]
+        self.total = self.trace[-1][1]
+        self.answer = self.orders if self.task_type == 'orders' else self.total
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, wave=wave, orders=orders, total=total)
             for index, (wave, (orders, total)) in enumerate(zip(self.waves, self.trace), 1)
@@ -67,9 +81,11 @@ class GratingOrderTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

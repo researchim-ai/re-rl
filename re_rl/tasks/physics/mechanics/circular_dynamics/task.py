@@ -17,6 +17,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CircularDynamicsTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Центростремительная сила и связанные задачи."""
 
@@ -56,6 +59,7 @@ class CircularDynamicsTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(r=self.r, mu=self.mu)
         return p.format(r=self.r)
 
+    @recorded_solver(('g', 'm', 'mu', 'r', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["circular_dynamics"]["steps"]

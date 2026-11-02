@@ -61,10 +61,7 @@ class AliquotWalkTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.start = random.randint(2, 24)
-        self.trace = aliquot_trace(self.start, self.n)
-        self.final = self.trace[-1]
-        self.peak = max(self.trace)
-        self.answer = self.final if self.task_type == "final" else self.peak
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -74,6 +71,16 @@ class AliquotWalkTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = aliquot_trace(self.start, self.n)
+        self.final = self.trace[-1]
+        self.peak = max(self.trace)
+        self.answer = self.final if self.task_type == 'final' else self.peak
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, value=value)
             for index, value in enumerate(self.trace, 1)
@@ -83,9 +90,11 @@ class AliquotWalkTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -51,8 +51,7 @@ class KalmanUpdateTask(BaseMathTask):
             (random.randint(-self.mag, self.mag), random.randint(1, self.mag))
             for _ in range(self.k)
         ]
-        self.mean, self.variance = kalman_filter(self.prior_mean, self.prior_var, self.observations)
-        self.answer = self.mean if self.task_type == "mean" else self.variance
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +67,14 @@ class KalmanUpdateTask(BaseMathTask):
         return f"{rule} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.mean, self.variance = kalman_filter(self.prior_mean, self.prior_var, self.observations)
+        self.answer = self.mean if self.task_type == 'mean' else self.variance
+
+    def _solve_before_trace(self):
         posterior = Fraction(self.prior_mean)
         spread = Fraction(self.prior_var)
         steps = []
@@ -86,9 +93,11 @@ class KalmanUpdateTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return verify_fraction(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

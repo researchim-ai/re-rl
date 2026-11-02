@@ -71,3 +71,38 @@ def test_curated_tasks_have_explanations_and_all_domains():
     for task in tasks:
         assert task['title'] and task['skill'] and task['explanation']
         assert len([s for s in DATA['samples'] if s['id'] == task['id']]) == 60
+
+
+def test_training_records_are_exact_python_exporter_records():
+    from re_rl.dataset_generator import DatasetGenerator
+    for sample in DATA['samples']:
+        task_data = dict(task_type=sample['id'], difficulty=sample['difficulty'], problem=sample['prompt'],
+                         solution_steps=sample['steps'], final_answer=sample['answer'])
+        record = (DatasetGenerator.format_vlm_record(task_data, sample['image'], language=sample['language'], reasoning_mode=False)
+                  if sample.get('image') else DatasetGenerator.format_sft_record(task_data, language=sample['language']))
+        assert sample['training_record'] == record
+        assert sample['training_output'] == record['output']
+        assert sample['chat_record'] == DatasetGenerator.format_chat_record(record)
+        assert sample['grpo_record'] == DatasetGenerator.format_grpo_record(task_data, language=sample['language'])
+        assert not any(phrase in record['output'] for phrase in ('Вызов _', 'Выполняем ', 'Execute ', 'Call _'))
+
+
+def test_gini_samples_match_full_live_solver_reasoning():
+    import random
+    from re_rl.dataset_generator import DatasetGenerator
+    from re_rl.tasks.ml.gini.task import GiniSplitTask
+    saved_state = random.getstate()
+    try:
+        for sample in DATA['samples']:
+            if sample['id'] != 'gini_split':
+                continue
+            random.seed(sample['seed'])
+            task = GiniSplitTask.generate_random_task(language=sample['language'],
+                difficulty=sample['difficulty'], task_type=sample['subtype'], augment=False)
+            task_data = dict(task.get_result(), difficulty=sample['difficulty'])
+            expected = DatasetGenerator.format_sft_record(task_data, sample['language'])
+            assert sample['training_record'] == expected
+            assert len(sample['steps']) >= 8
+            assert any('ΔG' in step for step in sample['steps'])
+    finally:
+        random.setstate(saved_state)

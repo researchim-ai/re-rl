@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.units import format_with_units
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CapacitorsTask(BaseMathTask):
     """Генератор задач на конденсаторы."""
     
@@ -94,6 +97,7 @@ class CapacitorsTask(BaseMathTask):
             return template.format(capacitors=caps_str)
         return ""
     
+    @recorded_solver(('C', 'U', 'capacitors', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("capacitors", {}).get("steps", {})

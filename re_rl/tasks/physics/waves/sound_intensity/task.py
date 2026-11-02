@@ -18,6 +18,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 I0 = 1e-12  # порог слышимости, Вт/м²
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SoundIntensityTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Интенсивность и уровень звука."""
 
@@ -57,6 +60,7 @@ class SoundIntensityTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(beta=self.beta)
         return p.format(P=self.P, r=self.r)
 
+    @recorded_solver(('I', 'P', 'beta', 'r', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["sound_intensity"]["steps"]

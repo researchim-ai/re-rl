@@ -13,6 +13,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MatrixMultiplicationTask(BaseMathTask):
     """Перемножить матрицы A·B (числовая проверка)."""
 
@@ -64,7 +67,24 @@ class MatrixMultiplicationTask(BaseMathTask):
         return "\n".join("[" + ", ".join(str(m[i, j]) for j in range(m.cols)) + "]"
                          for i in range(m.rows))
 
+    def _recompute_execution(self):
+        rows = []
+        for i in range(self._A.rows):
+            row = []
+            for j in range(self._B.cols):
+                value = 0
+                for k in range(self._A.cols):
+                    value += self._A[i,k] * self._B[k,j]
+                row.append(value)
+            rows.append(row)
+        self._C = sp.Matrix(rows)
+        self._flat = [float(v) for v in self._C]
+
+    @recorded_solver(('_A', '_B'), derived=('_C', '_flat', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["matrix_multiplication"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = self._fmt(self._C).replace("\n", "; ")
@@ -76,8 +96,7 @@ class MatrixMultiplicationTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         nums = extract_numbers(extract_answer_text(prediction))
         return 1.0 if numbers_match(nums, self._flat) else 0.0
 

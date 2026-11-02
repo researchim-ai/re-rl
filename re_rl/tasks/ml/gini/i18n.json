@@ -19,6 +19,50 @@
     "s4": {
       "ru": "Прирост A = {v0}, B = {v1}.",
       "en": "Gain A = {v0}, B = {v1}."
+    },
+    "empty_branch": {
+      "ru": "Ветка {feature}={value} пуста: объектов нет, её вес и вклад в взвешенную нечистоту равны 0.",
+      "en": "Branch {feature}={value} is empty: its weight and contribution to weighted impurity are both 0."
+    },
+    "gain": {
+      "ru": "Прирост по {feature}: ΔG = {parent} − {left} − {right} = {result}.",
+      "en": "Gain for {feature}: ΔG = {parent} − {left} − {right} = {result}."
+    },
+    "empty_gain": {
+      "ru": "При разбиении по {feature} есть пустая ветка. По условию прирост равен {result}.",
+      "en": "The split on {feature} has an empty branch. By the stated convention its gain is {result}."
+    },
+    "compare": {
+      "ru": "Сравниваем приросты: ΔG(fA) = {a}; ΔG(fB) = {b}; {a} {sign} {b}. Выбираем признак {answer}.",
+      "en": "Compare gains: ΔG(fA) = {a}; ΔG(fB) = {b}; {a} {sign} {b}. Choose feature {answer}."
+    },
+    "parent_counts": {
+      "ru": "Для разбиения по {feature} считаем классы во всей таблице: n = {n}, класс 0 — {c0}, класс 1 — {c1}.",
+      "en": "For the split on {feature}, count classes in the full table: n = {n}, class 0: {c0}, class 1: {c1}."
+    },
+    "parent_gini": {
+      "ru": "Нечистота всей таблицы: G(все) = 1 − ({c0}/{n})² − ({c1}/{n})² = {impurity}.",
+      "en": "Parent impurity: G(all) = 1 − ({c0}/{n})² − ({c1}/{n})² = {impurity}."
+    },
+    "empty_parent": {
+      "ru": "Таблица пуста. По условию прирост равен 0.",
+      "en": "The table is empty. By the stated convention the gain is 0."
+    },
+    "branch_rows": {
+      "ru": "Ветка {feature}={value}: строки объектов {rows} (нумерация с 1). В ветке {n} объектов: класс 0 — {c0}, класс 1 — {c1}.",
+      "en": "Branch {feature}={value}: object rows {rows} (numbered from 1). The branch has {n} objects: class 0: {c0}, class 1: {c1}."
+    },
+    "branch_gini": {
+      "ru": "Нечистота ветки {feature}={value}: G = 1 − ({c0}/{n})² − ({c1}/{n})² = {impurity}.",
+      "en": "Impurity of branch {feature}={value}: G = 1 − ({c0}/{n})² − ({c1}/{n})² = {impurity}."
+    },
+    "branch_weight": {
+      "ru": "Вес ветки {feature}={value}: {n}/{total} = {weight}. Её вклад в нечистоту после разбиения: ({weight}) × ({impurity}) = {contribution}.",
+      "en": "Weight of branch {feature}={value}: {n}/{total} = {weight}. Its contribution to post-split impurity is ({weight}) × ({impurity}) = {contribution}."
+    },
+    "weighted_total": {
+      "ru": "Взвешенная нечистота после разбиения по {feature}: {left} + {right} = {weighted}.",
+      "en": "Weighted impurity after splitting on {feature}: {left} + {right} = {weighted}."
     }
   }
 }

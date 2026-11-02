@@ -49,10 +49,9 @@ class MinAssignmentTask(BaseMathTask):
             [random.randint(1, self.mag) for _ in range(self.n)]
             for _ in range(self.n)
         ]
-        self.best, self.perm = min_assignment(self.cost)
+        self._recompute_stage_1()
         self.worker = random.randrange(self.n)
-        self.job = self.perm[self.worker] + 1
-        self.answer = self.best if self.task_type == "cost" else self.job
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -71,15 +70,32 @@ class MinAssignmentTask(BaseMathTask):
         return f"{rule} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.best, self.perm = min_assignment(self.cost)
+
+    def _recompute_stage_2(self):
+        self.job = self.perm[self.worker] + 1
+        self.answer = self.best if self.task_type == 'cost' else self.job
+
+    def _solve_before_trace(self):
         jobs = ", ".join(str(job + 1) for job in self.perm)
         step = ((texts.t('s1', self.language, best=self.best, jobs=jobs)))
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.answer)))]
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

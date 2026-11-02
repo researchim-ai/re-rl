@@ -58,6 +58,9 @@ def pagerank(n: int, arcs: Sequence[Arc], damping: Fraction = Fraction(1, 2)) ->
     return ranks
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PageRankTask(BaseMathTask):
     TASK_TYPE = "pagerank"
     TASK_TYPES = ["rank", "argmax"]
@@ -100,6 +103,13 @@ class PageRankTask(BaseMathTask):
             ask = (((texts.t('s3', language))))
         return f"{rule} {ask}"
 
+    def _recompute_execution(self):
+        self.ranks = pagerank(self.n, self.arcs)
+        best = max(self.ranks)
+        self.argmax = next(i + 1 for i, rank in enumerate(self.ranks) if rank == best)
+        self.answer = self.ranks[self.node] if self.task_type == 'rank' else Fraction(self.argmax)
+
+    @recorded_solver(('n', 'arcs', 'node', 'task_type'), derived=('ranks', 'argmax', 'answer', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         shown = str(self.argmax) if self.task_type == "argmax" else fmt_fraction(self.ranks[self.node])
         ranks = ", ".join(fmt_fraction(rank) for rank in self.ranks)
@@ -108,8 +118,7 @@ class PageRankTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "argmax":
             return U.verify_int(prediction, self.argmax)
         return verify_fraction(prediction, self.ranks[self.node])

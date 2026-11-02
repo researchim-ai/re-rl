@@ -41,11 +41,7 @@ class DoorTogglesTask(BaseMathTask):
         self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.divisors: List[int] = [_divisor_count(door) for door in range(1, self.n + 1)]
-        self.open_flags = [count % 2 == 1 for count in self.divisors]
-        self.count = sum(self.open_flags)
-        self.largest = max(door for door, flag in enumerate(self.open_flags, 1) if flag)
-        self.answer = self.count if self.task_type == "count" else self.largest
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -55,6 +51,17 @@ class DoorTogglesTask(BaseMathTask):
         return texts.t(key, language, n=self.n)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.divisors: List[int] = [_divisor_count(door) for door in range(1, self.n + 1)]
+        self.open_flags = [count % 2 == 1 for count in self.divisors]
+        self.count = sum(self.open_flags)
+        self.largest = max((door for door, flag in enumerate(self.open_flags, 1) if flag))
+        self.answer = self.count if self.task_type == 'count' else self.largest
+
+    def _solve_before_trace(self):
         steps = []
         for door, count in enumerate(self.divisors, 1):
             state = texts.t("s4" if count % 2 else "s5", self.language)
@@ -65,9 +72,11 @@ class DoorTogglesTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

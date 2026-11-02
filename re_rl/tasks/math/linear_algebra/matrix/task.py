@@ -28,6 +28,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MatrixTask(BaseMathTask):
     """Задачи с матрицами."""
     
@@ -141,7 +144,8 @@ class MatrixTask(BaseMathTask):
     
     def _det(self, matrix: List[List[int]]) -> float:
         """Вычисляет определитель матрицы."""
-        return float(np.linalg.det(np.array(matrix)))
+        from re_rl.tasks.math.linear_algebra.linear_execution import determinant
+        return float(determinant(matrix))
     
     def _create_problem_description(self) -> str:
         """Создаёт текст задачи."""
@@ -191,6 +195,7 @@ class MatrixTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('matrix', 'matrix_a', 'matrix_b', 'scalar', 'task_type'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -243,7 +248,8 @@ class MatrixTask(BaseMathTask):
     def _solve_inverse(self, templates):
         """Обратная матрица."""
         matrix_np = np.array(self.matrix, dtype=float)
-        det = np.linalg.det(matrix_np)
+        from re_rl.tasks.math.linear_algebra.linear_execution import determinant, inverse as exact_inverse
+        det = float(determinant(matrix_np.tolist()))
         
         misc = PROMPT_TEMPLATES.get("matrix", {}).get("misc", {})
         
@@ -251,7 +257,7 @@ class MatrixTask(BaseMathTask):
             self.final_answer = misc.get("singular_matrix", {}).get(self.language, texts.t('s1', self.language))
             return
         
-        inverse = np.linalg.inv(matrix_np)
+        inverse = np.asarray(exact_inverse(matrix_np.tolist()), dtype=float)
         
         template = templates.get("inverse_formula", {}).get(self.language, "")
         self.solution_steps.append(template.format(step=1))
@@ -270,7 +276,8 @@ class MatrixTask(BaseMathTask):
         """Умножение матриц."""
         A = np.array(self.matrix_a)
         B = np.array(self.matrix_b)
-        C = np.dot(A, B)
+        from re_rl.tasks.math.linear_algebra.linear_execution import multiply
+        C = np.asarray(multiply(A.tolist(), B.tolist()))
         
         # Показываем элемент C[0][0]
         template = templates.get("multiplication_element", {}).get(self.language, "")
@@ -294,7 +301,9 @@ class MatrixTask(BaseMathTask):
     def _solve_rank(self, templates):
         """Ранг матрицы."""
         matrix_np = np.array(self.matrix, dtype=float)
-        rank = np.linalg.matrix_rank(matrix_np)
+        from re_rl.tasks.math.linear_algebra.linear_execution import row_reduce
+        reduced, pivots = row_reduce(matrix_np.tolist())
+        rank = len(pivots)
         
         misc = PROMPT_TEMPLATES.get("matrix", {}).get("misc", {})
         

@@ -59,10 +59,7 @@ class PermConjTask(BaseMathTask):
         random.shuffle(self.sigma)
         random.shuffle(self.tau)
         self.k = random.randint(1, self.n)
-        self.trace = conj_trace(self.sigma, self.tau)
-        self.image = self.trace[self.k - 1][0]
-        self.fixed = self.trace[-1][1]
-        self.answer = self.image if self.task_type == "image" else self.fixed
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -78,6 +75,16 @@ class PermConjTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = conj_trace(self.sigma, self.tau)
+        self.image = self.trace[self.k - 1][0]
+        self.fixed = self.trace[-1][1]
+        self.answer = self.image if self.task_type == 'image' else self.fixed
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, image=image, fixed=fixed)
             for index, (image, fixed) in enumerate(self.trace, 1)
@@ -87,9 +94,11 @@ class PermConjTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

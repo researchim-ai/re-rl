@@ -44,16 +44,12 @@ class SumKindsTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         limit = max(1, int(p["m"]))
         self.numbers = [random.randint(1, limit) for _ in range(self.n)]
-        self.counts, self.history = subset_growth(self.numbers)
-        self.sums = self.history[-1]
-        self.kinds = self.counts[-1]
+        self._recompute_stage_1()
         if random.randint(0, 1) == 0:
             self.target = random.choice(tuple(self.sums))
         else:
             self.target = sum(self.numbers) + 1
-        self.flags = [int(self.target in state) for state in self.history]
-        self.hit = self.flags[-1]
-        self.answer = self.kinds if self.task_type == "kinds" else self.hit
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -65,6 +61,24 @@ class SumKindsTask(BaseMathTask):
         return texts.t("s1", language, n=self.n, listing=listing, target=self.target)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.counts, self.history = subset_growth(self.numbers)
+        self.sums = self.history[-1]
+        self.kinds = self.counts[-1]
+
+    def _recompute_stage_2(self):
+        self.flags = [int(self.target in state) for state in self.history]
+        self.hit = self.flags[-1]
+        self.answer = self.kinds if self.task_type == 'kinds' else self.hit
+
+    def _solve_before_trace(self):
         steps = []
         for index, (value, kinds, flag) in enumerate(zip(self.numbers, self.counts, self.flags), 1):
             if self.task_type == "kinds":
@@ -78,9 +92,11 @@ class SumKindsTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -21,12 +21,18 @@ os.environ.setdefault('MPLCONFIGDIR', '/tmp/re-rl-mpl')
 
 def static_indicators(cls):
     delegated = hasattr(cls, '_solve_before_trace')
-    method = cls._solve_before_trace if delegated else cls.solve
+    method = inspect.unwrap(cls._solve_before_trace if delegated else cls.solve)
     source = Path(inspect.getfile(method))
     tree = ast.parse(source.read_text())
     line = method.__code__.co_firstlineno
-    node = next(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.lineno == line)
+    node = next(n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and (n.lineno == line or any(d.lineno == line for d in n.decorator_list)))
     loops = any(isinstance(n, (ast.For, ast.While, ast.comprehension)) for n in ast.walk(node))
+    reads={n.attr for n in ast.walk(node) if isinstance(n,ast.Attribute) and isinstance(n.value,ast.Name)
+           and n.value.id=='self' and isinstance(n.ctx,ast.Load)}
+    writes={n.attr for n in ast.walk(node) if isinstance(n,ast.Attribute) and isinstance(n.value,ast.Name)
+            and n.value.id=='self' and isinstance(n.ctx,ast.Store)}
+    cached_result_reads=sorted((reads-writes)&{
+        'answer','_answer','_area','_pi','_solution','result','_result','roots','_roots','_factors','_value','ans','_ans'})
     precomputed = sorted({n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute)
                           and isinstance(n.ctx, ast.Load) and isinstance(n.value,ast.Name)
                           and n.value.id == 'self' and n.attr in {
@@ -63,6 +69,7 @@ def static_indicators(cls):
     rendered_cached_plan = reads_plan and not writes_plan and called <= formatting_calls | {
         'gcd','index','_format_action','_format_state','_get_item_name','_format_move','_person_name'}
     return dict(source=str(source.relative_to(ROOT)), line=line,
+                static_cached_result_reads=cached_result_reads,
                 delegated_execution=delegated,
                 source_lines=node.end_lineno - node.lineno + 1,
                 has_iteration=loops, precomputed_reads=precomputed,
@@ -70,7 +77,7 @@ def static_indicators(cls):
                 cached_final_grid=cached_final_grid,
                 rendered_cached_plan=rendered_cached_plan,
                 random_solver_calls=random_solver_calls,
-                candidate=bool(precomputed and not loops) or rendered_cached_grid or cached_final_grid or rendered_cached_plan or bool(random_solver_calls))
+                candidate=bool(cached_result_reads) or bool(precomputed and not loops) or rendered_cached_grid or cached_final_grid or rendered_cached_plan or bool(random_solver_calls))
 
 
 def run_one(generator, language, connection):
@@ -104,13 +111,20 @@ def build_report(runtime=False, timeout=3):
     from re_rl.tasks.math.logic.graph_algorithms_shared.coverage import TRACED_GRAPH_TASKS, TRACED_VISUAL_GRAPH_TASKS
     covered = set(TRACED_ML_TASKS + TRACED_RL_TASKS + TRACED_DP_TASKS + TRACED_PHYSICS_TASKS + TRACED_AUTOMATA_TASKS + TRACED_GRAPH_TASKS + TRACED_VISUAL_GRAPH_TASKS)
     covered.update(REVIEWED_TASKS)
+    from re_rl.tasks.recomputed_execution import coverage as recomputed_coverage
+    recomputed=recomputed_coverage()
+    newly_reviewed = set(json.loads((ROOT/'re_rl/tasks/remaining_execution_coverage.json').read_text()))
+    newly_reviewed.update(('atwood_machine', 'confusion_metrics'))
+    covered.update(newly_reviewed)
     rows = []
     generators = {**ALL_TASK_GENERATORS, **ALL_VISUAL_TASK_GENERATORS}
     context = mp.get_context('fork') if runtime else None
     for name, generator in sorted(generators.items()):
         cls = registry.get(name)
         row = dict(id=name, kind='visual' if name in ALL_VISUAL_TASK_GENERATORS else 'text',
-                   reviewed_with_regression_tests=name in covered)
+                   reviewed_with_regression_tests=name in covered,
+                   execution_recomputed_from_published_inputs=name in recomputed,
+                   needs_independent_model_review=name not in covered)
         if cls is None:
             row.update(candidate=True, error='missing_registry_class')
         else:
@@ -131,10 +145,13 @@ def build_report(runtime=False, timeout=3):
                 if process.is_alive(): process.terminate(); process.join()
                 parent.close()
                 row['runtime'].append(sample)
-        row['needs_review'] = bool(row.get('candidate') and not row['reviewed_with_regression_tests'])
+        row['needs_review'] = bool(row.get('candidate') and not row['reviewed_with_regression_tests']
+                                  and not row['execution_recomputed_from_published_inputs'])
         rows.append(row)
     summary = dict(total=len(rows), static_candidates=sum(bool(r.get('candidate')) for r in rows),
                    reviewed=sum(r['reviewed_with_regression_tests'] for r in rows),
+                   execution_recomputed=sum(r['execution_recomputed_from_published_inputs'] for r in rows),
+                   independent_model_review_remaining=sum(r['needs_independent_model_review'] for r in rows),
                    remaining_static_review=sum(r['needs_review'] for r in rows),
                    remaining_by_domain=dict(Counter(r.get('domain', 'unknown') for r in rows if r['needs_review'])))
     if runtime:

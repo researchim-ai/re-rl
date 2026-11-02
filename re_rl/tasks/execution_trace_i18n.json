@@ -13,8 +13,8 @@
       "en": "Return from {function}: {result}."
     },
     "expression": {
-      "ru": "Вычисляем {expression}; аргументы {operands} → {result}.",
-      "en": "Compute {expression}; operands {operands} → {result}."
+      "ru": "{expression} = {result}.",
+      "en": "{expression} = {result}."
     },
     "game_cache": {
       "ru": "Позиция {board}, ход {player}: уже вычисленная оценка {value}.",
@@ -811,6 +811,70 @@
     "traj_height_states": {
       "ru": "Достижимая высота: vx={vx} м/с; вертикальные компоненты на ветвях {vy_up} и {vy_down} м/с. Времена {t_up} и {t_down} с; различных моментов {distinct_times}. Модуль скорости общий.",
       "en": "Reachable height: vx={vx} m/s; vertical components {vy_up} and {vy_down} m/s on the two branches. Times {t_up} and {t_down} s; distinct instants {distinct_times}. Speed magnitude is shared."
+    },
+    "chain_row": {
+      "ru": "Строка {row} матрицы переходов: {values}; сумма = {total}.",
+      "en": "Transition row {row}: {values}; sum = {total}."
+    },
+    "chain_system": {
+      "ru": "Система (Pᵀ−I)π=0 с последней строкой Σπ=1, расширенная матрица: {matrix}.",
+      "en": "System (Pᵀ−I)π=0 with the final row replaced by Σπ=1; augmented matrix: {matrix}."
+    },
+    "chain_pivot": {
+      "ru": "Столбец {column}: опорная строка {row}, элемент {value}.",
+      "en": "Column {column}: pivot row {row}, entry {value}."
+    },
+    "chain_swap": {
+      "ru": "Меняем строки {first} и {second}.",
+      "en": "Swap rows {first} and {second}."
+    },
+    "chain_scale": {
+      "ru": "Строка {row}: делим {before} на {divisor}, получаем {after}.",
+      "en": "Row {row}: divide {before} by {divisor}, obtaining {after}."
+    },
+    "chain_eliminate": {
+      "ru": "Строка {row}: {before} − {factor} × опорная строка {pivot} = {after}.",
+      "en": "Row {row}: {before} − {factor} × pivot row {pivot} = {after}."
+    },
+    "chain_check": {
+      "ru": "Распределение {probabilities}; невязки πP−π: {residuals}; сумма = {total}.",
+      "en": "Distribution {probabilities}; residuals πP−π: {residuals}; sum = {total}."
+    },
+    "unc_model": {
+      "ru": "Модель {expression}; средние {values}, ковариационная матрица {covariance}. Единица результата {unit}; приближение первого порядка.",
+      "en": "Model {expression}; means {values}, covariance matrix {covariance}. Output unit {unit}; first-order approximation."
+    },
+    "unc_derivative": {
+      "ru": "По {variable}: производная {derivative} функции {expression}; в средних точках {value}.",
+      "en": "With respect to {variable}: derivative {derivative} of {expression}; value at the means {value}."
+    },
+    "unc_term": {
+      "ru": "Член J[{i}] Σ[{i},{j}] J[{j}] = {left} × {covariance} × {right} = {term}; накопленная дисперсия {running_variance}.",
+      "en": "Term J[{i}] Σ[{i},{j}] J[{j}] = {left} × {covariance} × {right} = {term}; running variance {running_variance}."
+    },
+    "unc_result": {
+      "ru": "nominal={nominal}; u²={variance}; u=√u²={uncertainty}; relative={relative}. Единица nominal/u: {unit}.",
+      "en": "nominal={nominal}; u²={variance}; u=√u²={uncertainty}; relative={relative}. Unit of nominal/u: {unit}."
+    },
+    "poly_area_input": {
+      "ru": "Кривые f={f}, g={g}; разность p={difference}, интервал [{lower}, {upper}].",
+      "en": "Curves f={f}, g={g}; difference p={difference}, interval [{lower}, {upper}]."
+    },
+    "poly_area_primitive": {
+      "ru": "Член {coefficient}·x^{power}: первообразная {term}; накопленная первообразная {running}.",
+      "en": "Term {coefficient}·x^{power}: antiderivative {term}; running antiderivative {running}."
+    },
+    "poly_area_partition": {
+      "ru": "Внутренние действительные корни {roots}; разбиваем интервал в точках {nodes}.",
+      "en": "Interior real roots {roots}; partition endpoints {nodes}."
+    },
+    "poly_area_evaluation": {
+      "ru": "В точке {point}: {coefficient}·x^{power} = {contribution}; сумма {running}.",
+      "en": "At {point}: {coefficient}·x^{power} = {contribution}; sum {running}."
+    },
+    "poly_area_segment": {
+      "ru": "Отрезок [{lower}, {upper}]: F(a)={F_lower}, F(b)={F_upper}; интеграл {signed}, модуль {area}; накопленная площадь {running}.",
+      "en": "Interval [{lower}, {upper}]: F(a)={F_lower}, F(b)={F_upper}; integral {signed}, absolute value {area}; running area {running}."
     }
   }
 }

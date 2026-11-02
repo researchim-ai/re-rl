@@ -60,10 +60,7 @@ class PipeFlowTask(BaseMathTask):
         need = max(speed * speed + 2 * height for speed, height in zip(speeds, self.heights))
         const = need + random.randint(1, 5)
         self.pressure = const - speeds[0] * speeds[0] - 2 * self.heights[0]
-        self.trace = pipe_trace(self.areas, self.heights, self.pressure, self.flux)
-        self.final_pressure = self.trace[-1][1]
-        self.speed = self.trace[-1][2]
-        self.answer = self.final_pressure if self.task_type == "pressure" else self.speed
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -78,6 +75,16 @@ class PipeFlowTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = pipe_trace(self.areas, self.heights, self.pressure, self.flux)
+        self.final_pressure = self.trace[-1][1]
+        self.speed = self.trace[-1][2]
+        self.answer = self.final_pressure if self.task_type == 'pressure' else self.speed
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, speed=speed, pressure=pressure, total=total)
             for index, (speed, pressure, total) in enumerate(self.trace, 1)
@@ -87,9 +94,11 @@ class PipeFlowTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

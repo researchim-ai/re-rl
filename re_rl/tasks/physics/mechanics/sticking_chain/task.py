@@ -35,10 +35,7 @@ class StickingChainTask(BaseMathTask):
         limit = int(p["v"])
         self.velocities: List[int] = [random.randint(-limit, limit) for _ in range(self.n)]
         self.velocities[-1] -= sum(self.velocities) % self.n
-        self.speed = sum(self.velocities) // self.n
-        self.momenta = [self.mass * item for item in self.velocities]
-        self.momentum = sum(self.momenta)
-        self.answer = self.speed if self.task_type == "speed" else self.momentum
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -49,6 +46,16 @@ class StickingChainTask(BaseMathTask):
         return texts.t(key, language, n=self.n, mass=self.mass, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.speed = sum(self.velocities) // self.n
+        self.momenta = [self.mass * item for item in self.velocities]
+        self.momentum = sum(self.momenta)
+        self.answer = self.speed if self.task_type == 'speed' else self.momentum
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=i, mass=self.mass, velocity=velocity, momentum=momentum)
             for i, (velocity, momentum) in enumerate(zip(self.velocities, self.momenta), 1)
@@ -61,9 +68,11 @@ class StickingChainTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

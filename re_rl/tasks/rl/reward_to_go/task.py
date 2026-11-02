@@ -40,7 +40,7 @@ class RewardToGoTask(BaseMathTask):
         self.gamma = random.choice(_GAMMAS[:1 + min(3, difficulty // 3)])
         self.rewards = [random.randint(-self.mag, self.mag) for _ in range(self.count)]
         self.t = random.randint(0, self.count - 1)
-        self.answer = discounted(self.rewards[self.t:], self.gamma)
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -51,6 +51,13 @@ class RewardToGoTask(BaseMathTask):
         return ((texts.t('s0', language, rewards=rewards, gamma=gamma, t=self.t)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.answer = discounted(self.rewards[self.t:], self.gamma)
+
+    def _solve_before_trace(self):
         acc = Fraction(0)
         power = Fraction(1)
         steps = []
@@ -72,9 +79,11 @@ class RewardToGoTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return verify_fraction(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

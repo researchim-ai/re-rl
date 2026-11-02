@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ElectromagneticInductionTask(BaseMathTask):
     """
     Задачи на электромагнитную индукцию.
@@ -97,6 +100,7 @@ class ElectromagneticInductionTask(BaseMathTask):
         
         return problem_text
 
+    @recorded_solver(('A', 'B', 'L', 'N', 'f', 't', 'task_type', 'v'), derived=('_answer_numbers', 'emf', 'final_answer'))
     def solve(self):
         templates = PROMPT_TEMPLATES["electromagnetic_induction"]
         steps = []

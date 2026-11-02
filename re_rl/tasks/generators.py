@@ -1746,10 +1746,18 @@ def generate_random_river_crossing_task(
     **kwargs
 ) -> RiverCrossingTask:
     """Генерирует случайную задачу о переправе."""
+    kwargs = dict(kwargs)
+    if 'task_type' in kwargs:
+        alias = kwargs.pop('task_type')
+        if 'problem_type' in kwargs and kwargs['problem_type'] != alias:
+            raise ValueError('conflicting_subtype_aliases')
+        kwargs['problem_type'] = alias
+    kwargs.pop('augment', None)
     return RiverCrossingTask(
         language=language,
         detail_level=detail_level,
-        difficulty=difficulty
+        difficulty=difficulty,
+        **kwargs
     )
 
 
@@ -1803,10 +1811,12 @@ def generate_random_nim_game_task(
     **kwargs
 ) -> NimGameTask:
     """Генерирует случайную задачу игры Ним."""
+    kwargs.pop('augment', None)
     return NimGameTask(
         language=language,
         detail_level=detail_level,
-        difficulty=difficulty
+        difficulty=difficulty,
+        **kwargs
     )
 
 

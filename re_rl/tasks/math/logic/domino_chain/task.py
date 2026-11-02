@@ -51,8 +51,7 @@ class DominoChainTask(BaseMathTask):
             new_left = (required + 1 + random.randrange(6)) % 7
             _old_left, right = self.dominoes[junction + 1]
             self.dominoes[junction + 1] = (new_left, right)
-        self.break_at, self.matched = first_break(self.dominoes)
-        self.answer = self.break_at if self.task_type == "break" else self.matched
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -63,6 +62,14 @@ class DominoChainTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.break_at, self.matched = first_break(self.dominoes)
+        self.answer = self.break_at if self.task_type == 'break' else self.matched
+
+    def _solve_before_trace(self):
         steps = [texts.t("s2", self.language, i=1, a=self.dominoes[0][0], b=self.dominoes[0][1])]
         for index in range(1, self.n):
             previous = self.dominoes[index - 1][1]
@@ -77,9 +84,11 @@ class DominoChainTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

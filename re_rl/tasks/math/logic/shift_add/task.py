@@ -49,9 +49,7 @@ class ShiftAddTask(BaseMathTask):
         self.bits = [random.randint(0, 1) for _ in range(self.n)]
         if sum(self.bits) == 0:
             self.bits[0] = 1
-        self.product, self.adds, self.totals = shift_add(self.value, self.bits)
-        self.multiplier = sum(bit << index for index, bit in enumerate(self.bits))
-        self.answer = self.product if self.task_type == "product" else self.adds
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -62,6 +60,15 @@ class ShiftAddTask(BaseMathTask):
         return texts.t(key, language, value=self.value, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.product, self.adds, self.totals = shift_add(self.value, self.bits)
+        self.multiplier = sum((bit << index for index, bit in enumerate(self.bits)))
+        self.answer = self.product if self.task_type == 'product' else self.adds
+
+    def _solve_before_trace(self):
         shifted = self.value
         steps = []
         for index, (bit, total) in enumerate(zip(self.bits, self.totals), 1):
@@ -75,9 +82,11 @@ class ShiftAddTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

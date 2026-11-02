@@ -19,6 +19,14 @@
     "s4": {
       "ru": "No proof available in template",
       "en": "No proof available in template"
+    },
+    "kernel_goal": {
+      "ru": "Состояние цели Lean:\n{goals}",
+      "en": "Lean goal state:\n{goals}"
+    },
+    "kernel_checked": {
+      "ru": "Доказательство проверено ядром Lean. Незакрытых целей нет.",
+      "en": "The Lean kernel checked the proof. No goals remain."
     }
   },
   "inline_keys": {

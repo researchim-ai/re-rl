@@ -74,13 +74,9 @@ class DungGroundTask(BaseMathTask):
                 if extra not in who:
                     who.append(extra)
             self.attacks.append(sorted(who))
-        self.trace = ground_trace(self.attacks)
-        accepted = grounded_labels(self.attacks)
-        assert [bit for bit, _total in self.trace] == accepted[1:]
-        self.inside = self.trace[-1][1]
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.here = self.trace[self.k - 1][0]
-        self.answer = self.inside if self.task_type == "inside" else self.here
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -94,6 +90,24 @@ class DungGroundTask(BaseMathTask):
         return texts.t(key, language, n=self.n, attacks=shown, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = ground_trace(self.attacks)
+        accepted = grounded_labels(self.attacks)
+        assert [bit for bit, _total in self.trace] == accepted[1:]
+        self.inside = self.trace[-1][1]
+
+    def _recompute_stage_2(self):
+        self.here = self.trace[self.k - 1][0]
+        self.answer = self.inside if self.task_type == 'inside' else self.here
+
+    def _solve_before_trace(self):
         steps = []
         for index, (who, (accepted, inside)) in enumerate(zip(self.attacks, self.trace), 1):
             attackers = "-" if not who else " ".join(str(attacker) for attacker in who)
@@ -105,9 +119,11 @@ class DungGroundTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

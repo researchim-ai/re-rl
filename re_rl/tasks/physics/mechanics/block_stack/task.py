@@ -33,16 +33,7 @@ class BlockStackTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.masses: List[int] = [random.randint(1, int(p["m"])) for _ in range(self.n)]
         self.thickness: List[int] = [2 * random.randint(1, int(p["t"])) for _ in range(self.n)]
-        centers: List[int] = []
-        floor = 0
-        for thickness in self.thickness:
-            centers.append(floor + thickness // 2)
-            floor += thickness
-        self.centers = centers
-        self.parts = [mass * center for mass, center in zip(self.masses, self.centers)]
-        self.total_mass = sum(self.masses)
-        self.moment = sum(self.parts)
-        self.answer = self.total_mass if self.task_type == "mass" else self.moment
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -59,6 +50,22 @@ class BlockStackTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=self._listing(language))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        centers: List[int] = []
+        floor = 0
+        for thickness in self.thickness:
+            centers.append(floor + thickness // 2)
+            floor += thickness
+        self.centers = centers
+        self.parts = [mass * center for mass, center in zip(self.masses, self.centers)]
+        self.total_mass = sum(self.masses)
+        self.moment = sum(self.parts)
+        self.answer = self.total_mass if self.task_type == 'mass' else self.moment
+
+    def _solve_before_trace(self):
         steps = []
         for index, (mass, center, part) in enumerate(zip(self.masses, self.centers, self.parts), 1):
             steps.append(texts.t("s3", self.language, i=index, mass=mass, center=center, part=part))
@@ -71,9 +78,11 @@ class BlockStackTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

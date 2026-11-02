@@ -59,7 +59,9 @@ class BaseConversionTask(BaseMathTask):
     ):
         preset = self._interpolate_difficulty(difficulty)
         self.subtype = subtype or preset.get("subtype", "convert")
-        self.max_value = int(max_value if max_value is not None else preset.get("max_value", 255))
+        self.max_value = max_value if max_value is not None else preset.get("max_value",255)
+        if self.subtype not in ("convert","bitwise"):raise ValueError("invalid_conversion_subtype")
+        if isinstance(self.max_value,bool) or not isinstance(self.max_value,int) or not 1<=self.max_value<=10**12:raise ValueError("invalid_value_limit")
         self._bases = list(preset.get("bases", [2, 8, 16]))
         self.augment = augment
 
@@ -72,6 +74,7 @@ class BaseConversionTask(BaseMathTask):
             b2 = random.choice([b for b in ([10] + self._bases) if b != b1])
             self.target_base = b2
             number_repr = to_base(self._value, b1)
+            self._input_number=number_repr;self._input_base=b1
             description = get_template(
                 PROMPT_TEMPLATES["base_conversion"], "convert_problem", language,
                 augment=augment, number=number_repr, b1=b1, b2=b2,
@@ -103,6 +106,8 @@ class BaseConversionTask(BaseMathTask):
                 augment=augment, expr=expr,
             )
 
+        if self.subtype!="convert":
+            self._operand_a=a;self._bit_operation=op;self._bit_rhs=shift if op in ("<<",">>") else b
         super().__init__(
             description=description,
             language=language,
@@ -112,6 +117,17 @@ class BaseConversionTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["base_conversion"]
         result = to_base(self._value, self.target_base)
         self.solution_steps.append(
@@ -119,29 +135,9 @@ class BaseConversionTask(BaseMathTask):
         )
         self.final_answer = result
 
-    def verify(self, prediction: str) -> float:
-        """Сравнение по значению (учитывая целевую систему счисления)."""
-        import re
-        from re_rl.rewards import extract_reasoning_and_answer
-
-        if self.final_answer is None:
-            self.solve()
-        _, answer = extract_reasoning_and_answer(prediction)
-        text = (answer or prediction).strip()
-
-        # Извлекаем токен-число в целевой системе (возможен префикс 0x/0b/0o).
-        token = text.split()[-1] if text.split() else text
-        token = token.strip().rstrip(".").lstrip("+")
-        token = re.sub(r"^0[xbo]", "", token, flags=re.IGNORECASE)
-        try:
-            pred_value = int(token, self.target_base)
-        except ValueError:
-            # Иногда модель отвечает в десятичной — примем и это.
-            try:
-                pred_value = int(re.sub(r"[^0-9-]", "", token) or "x", 10)
-            except ValueError:
-                return 0.0
-        return 1.0 if pred_value == self._value else 0.0
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(

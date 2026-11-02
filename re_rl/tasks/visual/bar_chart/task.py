@@ -20,6 +20,9 @@ from re_rl.tasks.visual._visual_utils import VisualTaskMixin, fig_to_image
 from re_rl.tasks.math.logic import _logic_utils as U
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class BarChartReadTask(VisualTaskMixin, BaseMathTask):
     TASK_TYPE = texts.literal('literals.s12')
     TASK_TYPES = ["max_category", "min_category", "difference", "total"]
@@ -74,6 +77,11 @@ class BarChartReadTask(VisualTaskMixin, BaseMathTask):
             return ((texts.t('s3', language)))
         return ((texts.t('s0', language)))
 
+    def _recompute_execution(self):
+        self.i_max = max(range(len(self.values)), key=lambda i: self.values[i])
+        self.i_min = min(range(len(self.values)), key=lambda i: self.values[i])
+
+    @recorded_solver(('values', 'labels', 'task_type'), derived=('final_answer', 'i_max', 'i_min'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type in ("max_category", "min_category"):
             idx = self.i_max if self.task_type == "max_category" else self.i_min
@@ -98,8 +106,7 @@ class BarChartReadTask(VisualTaskMixin, BaseMathTask):
             self.final_answer = str(total)
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type in ("max_category", "min_category"):
             return U.verify_label(prediction, [self._label_answer])
         return U.verify_int(prediction, int(self.final_answer))

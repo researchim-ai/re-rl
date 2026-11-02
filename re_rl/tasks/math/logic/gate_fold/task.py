@@ -50,10 +50,7 @@ class GateFoldTask(BaseMathTask):
         self.start = random.randint(0, 1)
         self.ops = [random.randint(0, 2) for _ in range(self.n)]
         self.bits = [random.randint(0, 1) for _ in range(self.n)]
-        self.trace = gate_trace(self.start, self.ops, self.bits)
-        self.bit = self.trace[-1]
-        self.highs = sum(self.trace)
-        self.answer = self.bit if self.task_type == "bit" else self.highs
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -65,6 +62,16 @@ class GateFoldTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, bits=bits, ops=ops)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = gate_trace(self.start, self.ops, self.bits)
+        self.bit = self.trace[-1]
+        self.highs = sum(self.trace)
+        self.answer = self.bit if self.task_type == 'bit' else self.highs
+
+    def _solve_before_trace(self):
         keys = ("s2", "s3", "s4")
         steps = [texts.t("s5", self.language, bit=self.start)]
         for index, (op, bit, acc) in enumerate(zip(self.ops, self.bits, self.trace), 1):
@@ -74,9 +81,11 @@ class GateFoldTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

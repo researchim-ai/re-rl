@@ -2,7 +2,7 @@
 from fractions import Fraction
 
 
-def bayesian(kind,parameters):
+def bayesian(kind,parameters,steps=None):
     p = {k:Fraction(str(v)) for k,v in parameters.items()}
     if kind == 'bayes_chain':
         complement_a = 1-p['p_a']
@@ -18,6 +18,15 @@ def bayesian(kind,parameters):
         false_positives = false_positive_rate*(1-p['p_d'])
         all_positives = true_positives+false_positives
         result = true_positives/all_positives
+    if steps is not None:
+        if kind == 'bayes_chain':
+            steps.extend([f"P(B) = {p['p_b_a']} × {p['p_a']} + {p['p_b_not_a']} × {complement_a} = {probability_b}",
+                          f"P(C) = {p['p_c_b']} × {probability_b} + {p['p_c_not_b']} × (1 − {probability_b}) = {result}"])
+        else:
+            steps.extend([f"P(D ∩ +) = {p['sens']} × {p['p_d']} = {true_positives}",
+                          f"P(¬D ∩ +) = {false_positive_rate} × (1 − {p['p_d']}) = {false_positives}",
+                          f"P(+) = {true_positives} + {false_positives} = {all_positives}",
+                          f"P(D | +) = {true_positives} / {all_positives} = {result}"])
     return result
 
 
@@ -31,7 +40,7 @@ def combination(n,k):
     return value
 
 
-def urn(containers,draws,color,kind,x):
+def urn(containers,draws,color,kind,x,steps=None):
     total_probability = Fraction(0)
     for index,dist in enumerate(containers):
         total = sum(count for name,count in dist)
@@ -43,9 +52,11 @@ def urn(containers,draws,color,kind,x):
             choose_colored = combination(colored,k)
             choose_other = combination(total-colored,draws-k)
             favorable += choose_colored*choose_other
+            if steps is not None: steps.append(f'U{index+1}, k={k}: C({colored},{k}) × C({total-colored},{draws-k}) = {choose_colored} × {choose_other} = {choose_colored*choose_other}')
         conditional = Fraction(favorable,denominator) if denominator else Fraction(0)
         weighted = conditional/len(containers)
         total_probability += weighted
+        if steps is not None: steps.extend([f'P(E | U{index+1}) = {favorable} / C({total},{draws}) = {conditional}', f'P(E ∩ U{index+1}) = {conditional} / {len(containers)} = {weighted}; Σ = {total_probability}'])
     return total_probability
 
 

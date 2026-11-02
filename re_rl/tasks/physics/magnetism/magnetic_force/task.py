@@ -12,6 +12,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.constants import PHYSICS_CONSTANTS
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class MagneticForceTask(BaseMathTask):
     """
     Задачи на движение заряда в магнитном поле (сила Лоренца).
@@ -107,6 +110,7 @@ class MagneticForceTask(BaseMathTask):
         
         return problem_text
 
+    @recorded_solver(('B', 'm', 'q', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         templates = PROMPT_TEMPLATES["magnetic_force"]
         steps = []

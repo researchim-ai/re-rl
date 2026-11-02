@@ -30,6 +30,9 @@ def perceptron_step(w: List[int], b: int, ex: Example) -> Tuple[List[int], int, 
     return list(w), b, False
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PerceptronUpdateTask(BaseMathTask):
     TASK_TYPE = "perceptron_update"
     TASK_TYPES = ["one", "epoch"]
@@ -82,6 +85,16 @@ class PerceptronUpdateTask(BaseMathTask):
         ask = ((texts.t('s2', language)))
         return f"{rule} {head} {ask}"
 
+    def _recompute_execution(self):
+        self.trace = []
+        w, b = list(self.w0), self.b0
+        for example in self.examples:
+            w, b, updated = perceptron_step(w, b, example)
+            self.trace.append((example, list(w), b, updated))
+        self.w, self.b = w, b
+        self.answer = [w[0], w[1], b]
+
+    @recorded_solver(('examples', 'w0', 'b0', 'task_type'), derived=('trace', 'w', 'b', 'answer', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         steps = []
         for index, ((x1, x2, y), w, b, updated) in enumerate(self.trace, 1):
@@ -96,8 +109,7 @@ class PerceptronUpdateTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return U.verify_int_sequence(prediction, self.answer)
 
     @classmethod

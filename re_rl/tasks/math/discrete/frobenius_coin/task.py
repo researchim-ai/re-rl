@@ -34,6 +34,9 @@ def coprime_denominations(limit: int) -> Tuple[int, int]:
     return 2, 3
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class FrobeniusCoinTask(BaseMathTask):
     TASK_TYPE = "frobenius_coin"
     TASK_TYPES = ["largest", "possible"]
@@ -82,6 +85,13 @@ class FrobeniusCoinTask(BaseMathTask):
             return texts.t("s0", language, a=self.a, b=self.b)
         return texts.t("s1", language, amount=self.amount, a=self.a, b=self.b)
 
+    def _recompute_execution(self):
+        self.largest = self.a*self.b - self.a - self.b
+        self.pair = coin_pair(self.amount, self.a, self.b)
+        self.possible = self.pair is not None
+        self.answer = self.largest if self.task_type == 'largest' else self.possible
+
+    @recorded_solver(('a', 'b', 'amount', 'task_type'), derived=('answer', 'final_answer', 'largest', 'pair', 'possible'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type == "largest":
             step = texts.t("s2", self.language, a=self.a, b=self.b, largest=self.largest)
@@ -97,8 +107,7 @@ class FrobeniusCoinTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "possible":
             return U.verify_bool(prediction, self.possible)
         return U.verify_int(prediction, self.largest)

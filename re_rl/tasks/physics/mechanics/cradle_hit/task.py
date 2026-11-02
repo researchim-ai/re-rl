@@ -43,9 +43,7 @@ class CradleHitTask(BaseMathTask):
         self.n = max(1, int(p["n"]))
         self.moving = random.randint(1, 6)
         self.clusters = [random.randint(1, 6) for _ in range(self.n)]
-        self.trace = cradle_trace(self.moving, self.clusters)
-        self.fly, _, self.total = self.trace[-1]
-        self.answer = self.fly if self.task_type == "fly" else self.total
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -56,6 +54,15 @@ class CradleHitTask(BaseMathTask):
         return texts.t(key, language, moving=self.moving, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = cradle_trace(self.moving, self.clusters)
+        self.fly, _, self.total = self.trace[-1]
+        self.answer = self.fly if self.task_type == 'fly' else self.total
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, cluster=cluster, fly=fly, moving=moving, total=total)
             for index, (cluster, (fly, moving, total)) in enumerate(zip(self.clusters, self.trace), 1)
@@ -65,9 +72,11 @@ class CradleHitTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

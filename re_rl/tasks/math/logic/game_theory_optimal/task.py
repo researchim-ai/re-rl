@@ -19,6 +19,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GameTheoryOptimalTask(BaseMathTask):
     TASK_TYPE = texts.literal('literals.s10')
     TASK_TYPES = ["nim", "subtraction"]
@@ -66,6 +69,22 @@ class GameTheoryOptimalTask(BaseMathTask):
         moves = ", ".join(str(m) for m in self.moves)
         return ((texts.t('s0', language, heap=self.heap, moves=moves)))
 
+    def _recompute_execution(self):
+        if self.subtype == 'nim':
+            total = 0
+            for heap in self.heaps:
+                total ^= heap
+            self._first_wins = total != 0
+        else:
+            wins = [False]*(self.heap+1)
+            for heap in range(1, self.heap+1):
+                for move in self.moves:
+                    if move <= heap and not wins[heap-move]:
+                        wins[heap] = True
+                        break
+            self._first_wins = wins[self.heap]
+
+    @recorded_solver(('heaps', 'heap', 'moves', 'subtype'), derived=('_first_wins', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         if self.subtype == "nim":
             xor = reduce(lambda a, b: a ^ b, self.heaps)
@@ -81,8 +100,7 @@ class GameTheoryOptimalTask(BaseMathTask):
         self.final_answer = winner
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self._first_wins:
             return U.verify_label(prediction, [texts.t('s12', self.language), "first"])
         return U.verify_label(prediction, [texts.t('s11', self.language), "second"])

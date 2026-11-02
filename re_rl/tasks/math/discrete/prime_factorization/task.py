@@ -15,6 +15,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PrimeFactorizationTask(BaseMathTask):
     """Разложить число на простые множители (точная проверка)."""
 
@@ -40,8 +44,8 @@ class PrimeFactorizationTask(BaseMathTask):
         prime_max: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.num_primes = int(num_primes if num_primes is not None else preset.get("num_primes", 3))
-        self.prime_max = int(prime_max if prime_max is not None else preset.get("prime_max", 23))
+        self.num_primes = integer(num_primes if num_primes is not None else preset.get("num_primes", 3), minimum=1)
+        self.prime_max = integer(prime_max if prime_max is not None else preset.get("prime_max", 23), minimum=2)
         self.augment = augment
 
         primes = list(sp.primerange(2, self.prime_max + 1))
@@ -67,7 +71,23 @@ class PrimeFactorizationTask(BaseMathTask):
             parts.append(f"{base}^{exp}" if exp > 1 else f"{base}")
         return " * ".join(parts)
 
+    def _recompute_execution(self):
+        remaining = self.n
+        self._factorization = {}
+        divisor = 2
+        while divisor*divisor <= remaining:
+            while remaining % divisor == 0:
+                self._factorization[divisor] = self._factorization.get(divisor, 0) + 1
+                remaining //= divisor
+            divisor += 1
+        if remaining > 1:
+            self._factorization[remaining] = self._factorization.get(remaining, 0) + 1
+
+    @recorded_solver(('n',), derived=('_factorization', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["prime_factorization"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = self._format_factorization()
@@ -79,8 +99,7 @@ class PrimeFactorizationTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction).replace("×", "*").replace("·", "*")
         if "=" in text:  # отбрасываем возможное "N = ..." слева
             text = text.split("=")[-1]

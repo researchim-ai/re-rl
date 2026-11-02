@@ -16,7 +16,9 @@ from re_rl.tasks.math.logic import _logic_utils as U
 
 
 def rear_parity(hats: Sequence[int]) -> int:
-    return sum(hats[:-1]) % 2
+    total = 0
+    for hat in hats[:-1]:total += hat
+    return total % 2
 
 
 def saved_count(hats: Sequence[int]) -> int:
@@ -43,9 +45,7 @@ class HatLineTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.hats = [random.randint(0, 1) for _ in range(self.n)]
-        self.parity = rear_parity(self.hats)
-        self.saved = saved_count(self.hats)
-        self.answer = self.saved if self.task_type == "saved" else self.parity
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -56,6 +56,15 @@ class HatLineTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.parity = rear_parity(self.hats)
+        self.saved = saved_count(self.hats)
+        self.answer = self.saved if self.task_type == 'saved' else self.parity
+
+    def _solve_before_trace(self):
         steps = []
         parity = 0
         for index, hat in enumerate(self.hats[:-1], 1):
@@ -69,9 +78,11 @@ class HatLineTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

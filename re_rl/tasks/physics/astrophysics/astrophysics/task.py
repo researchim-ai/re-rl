@@ -32,6 +32,9 @@ CELESTIAL_BODIES = {
 }
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class AstrophysicsTask(BaseMathTask):
     """Генератор задач по астрофизике."""
     
@@ -147,6 +150,7 @@ class AstrophysicsTask(BaseMathTask):
             return template.format(M=self._format_scientific(self.M))
         return ""
     
+    @recorded_solver(('G', 'M', 'R', 'T', 'c', 'm', 'r', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("astrophysics", {}).get("steps", {})

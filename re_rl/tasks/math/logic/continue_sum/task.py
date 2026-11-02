@@ -45,10 +45,7 @@ class ContinueSumTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.rows = [(random.randint(0, 6), random.randint(0, 1)) for _ in range(self.n)]
-        self.trace = cont_trace(self.rows)
-        self.total = self.trace[-1][0]
-        self.kept = self.trace[-1][1]
-        self.answer = self.total if self.task_type == "total" else self.kept
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -59,6 +56,16 @@ class ContinueSumTask(BaseMathTask):
         return texts.t(key, language, n=self.n, rows=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = cont_trace(self.rows)
+        self.total = self.trace[-1][0]
+        self.kept = self.trace[-1][1]
+        self.answer = self.total if self.task_type == 'total' else self.kept
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, value=value, skip=skip, total=total, kept=kept)
             for index, ((value, skip), (total, kept)) in enumerate(zip(self.rows, self.trace), 1)
@@ -68,9 +75,11 @@ class ContinueSumTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

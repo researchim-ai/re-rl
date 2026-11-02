@@ -21,6 +21,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import Optional, Dict, Any
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GroupTheoryTask(BaseMathTask):
     """
     Генератор задач по теории групп.
@@ -70,7 +73,7 @@ class GroupTheoryTask(BaseMathTask):
         """Генерирует данные группы."""
         if self.group_type == "cyclic":
             if not self.modulus:
-                self.modulus = randprime(5, 20) if self.task_type == "inverse_element" else random.randint(5, 15)
+                self.modulus = random.choice((5, 7, 11, 13, 17, 19)) if self.task_type == "inverse_element" else random.randint(5, 15)
             
             if self.element is None:
                 if self.task_type == "inverse_element":
@@ -81,7 +84,9 @@ class GroupTheoryTask(BaseMathTask):
                     self.element = random.randint(0, self.modulus - 1)
         
         elif self.group_type == "symmetric":
-            self.element = Permutation.random(self.degree)
+            images = list(range(self.degree))
+            random.shuffle(images)
+            self.element = Permutation(images)
 
     def _get_group_desc(self) -> str:
         """Возвращает описание группы на нужном языке."""
@@ -122,6 +127,7 @@ class GroupTheoryTask(BaseMathTask):
         
         return ""
 
+    @recorded_solver(('degree', 'element', 'group_type', 'modulus', 'property_type', 'task_type'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

@@ -59,10 +59,7 @@ class AssignCheckTask(BaseMathTask):
                 sign = random.choice((-1, 1))
                 lits.append(sign * var)
             self.clauses.append(lits)
-        self.trace = check_trace(self.clauses, self.bits)
-        self.sat = self.trace[-1][1]
-        self.fail = self.trace[-1][2]
-        self.answer = self.sat if self.task_type == "sat" else self.fail
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -74,6 +71,16 @@ class AssignCheckTask(BaseMathTask):
         return texts.t(key, language, n=self.n, bits=bits, clauses=clauses)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = check_trace(self.clauses, self.bits)
+        self.sat = self.trace[-1][1]
+        self.fail = self.trace[-1][2]
+        self.answer = self.sat if self.task_type == 'sat' else self.fail
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, ok=ok, sat=sat, fail=fail)
             for index, (ok, sat, fail) in enumerate(self.trace, 1)
@@ -83,9 +90,11 @@ class AssignCheckTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

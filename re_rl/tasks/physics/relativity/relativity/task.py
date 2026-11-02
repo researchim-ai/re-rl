@@ -22,6 +22,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RelativityTask(BaseMathTask):
     """Генератор задач по СТО."""
     
@@ -103,6 +106,7 @@ class RelativityTask(BaseMathTask):
             return template.format(beta=self.beta)
         return ""
     
+    @recorded_solver(('L0', 'beta', 'c', 'm', 't0', 'task_type', 'v'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("relativity", {}).get("steps", {})

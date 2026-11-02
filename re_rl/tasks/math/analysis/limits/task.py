@@ -25,6 +25,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class LimitsTask(BaseMathTask):
     """Задачи на пределы."""
     
@@ -173,7 +176,7 @@ class LimitsTask(BaseMathTask):
         ]
         
         self.special_type, self.point, self.expected_result = random.choice(special_limits)
-        self.expression = sp.sympify(self.special_type)
+        self.expression = sp.sympify(self.special_type.replace('²', '**2').replace('e^x', 'exp(x)').replace('ln(', 'log('), locals={'x': self.x})
     
     def _create_problem_description(self) -> str:
         """Создаёт текст задачи."""
@@ -206,6 +209,11 @@ class LimitsTask(BaseMathTask):
         else:
             return template.format(limit_expression=limit_expr)
     
+    def _recompute_execution(self):
+        if self.task_type == 'special':
+            self.expected_result = sp.limit(self.expression, self.x, self.point)
+
+    @recorded_solver(('expression', 'numerator', 'denominator', 'point', 'special_type', 'indeterminate_type', 'task_type', 'x', 'n_symbol'), derived=('expected_result', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

@@ -16,12 +16,16 @@ texts = TaskTexts(__file__)
 
 import random
 import math
+import sympy as sp
 from typing import List, Dict, Any, Optional, Tuple, ClassVar
 from dataclasses import dataclass
 from fractions import Fraction
 
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
+
+
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class TrigonometryTask(BaseMathTask):
@@ -239,6 +243,17 @@ class TrigonometryTask(BaseMathTask):
         
         return ""
     
+    def _recompute_execution(self):
+        if self.task_type == 'triangle_solve':
+            angle = math.radians(self.angle_C)
+            self.c = math.sqrt(self.a**2+self.b**2-2*self.a*self.b*math.cos(angle))
+        elif self.task_type == 'identity':
+            x = sp.Symbol('x')
+            expression = self.expression.replace('2x', '2*x').replace('sin²(x)','sin(x)**2').replace('cos²(x)','cos(x)**2').replace('×','*')
+            transformed = sp.trigsimp(sp.sympify(expression))
+            self.simplified = str(transformed).replace('**2','²').replace('**','^')
+
+    @recorded_solver(('task_type', 'angle_deg', 'angle_rad', 'func', 'eq_key', 'equation', 'expression', 'a', 'b', 'angle_C', 'value', 'value_str'), derived=('c', 'simplified', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -270,18 +285,22 @@ class TrigonometryTask(BaseMathTask):
     
     def _solve_equation(self, templates):
         """Решение тригонометрического уравнения."""
-        # Упрощённое решение для основных случаев
-        if self.eq_key == "sin_half":  # 2sin(x) - 1 = 0 => sin(x) = 1/2
-            solutions = "π/6, 5π/6"
-        elif self.eq_key == texts.t('s2', self.language):  # 2cos(x) + 1 = 0 => cos(x) = -1/2
-            solutions = "2π/3, 4π/3"
-        elif self.eq_key == "sin_double":  # sin(2x) = 0
-            solutions = "0, π/2, π, 3π/2, 2π"
-        elif self.eq_key == "tan_one":  # tan(x) = 1
-            solutions = "π/4, 5π/4"
+        x = sp.Symbol('x', real=True)
+        if self.eq_key == 'sin_eq':
+            function, value = sp.sin(x), self.value
+        elif self.eq_key == 'cos_eq':
+            function, value = sp.cos(x), self.value
+        elif self.eq_key == 'sin_half':
+            function, value = sp.sin(x), '1/2'
+        elif self.eq_key == 'sin_double':
+            function, value = sp.sin(2*x), '0'
+        elif self.eq_key == 'tan_one':
+            function, value = sp.tan(x), '1'
         else:
-            solutions = get_template(PROMPT_TEMPLATES["inline"], texts.t('s6', self.language), self.language, augment=False)
-        
+            function, value = sp.cos(x), '-1/2'
+        value = sp.sympify(value.replace('√2','sqrt(2)').replace('√3','sqrt(3)'))
+        roots = sp.solveset(function-value, x, domain=sp.Interval(0,2*sp.pi))
+        solutions = ', '.join(str(root).replace('pi','π') for root in sorted(roots, key=lambda r: float(r)))
         template1 = templates.get("equation_transform", {}).get(self.language, "")
         self.solution_steps.append(template1.format(step=1, transformed=self.equation))
         
@@ -314,15 +333,9 @@ class TrigonometryTask(BaseMathTask):
     
     def _solve_inverse(self, templates):
         """Вычисление обратной функции."""
-        if self.func == "arcsin":
-            result_map = {0: "0", 0.5: "π/6", -0.5: "-π/6", 1: "π/2", -1: "-π/2"}
-        elif self.func == "arccos":
-            result_map = {0: "π/2", 0.5: "π/3", -0.5: "2π/3", 1: "0", -1: "π"}
-        else:  # arctan
-            result_map = {0: "0", 1: "π/4", -1: "-π/4"}
-        
-        result = result_map.get(self.value, str(math.atan(self.value)))
-        
+        function = {'arcsin': sp.asin, 'arccos': sp.acos, 'arctan': sp.atan}[self.func]
+        result = str(function(sp.Rational(str(self.value)))).replace('pi', 'π')
+
         template = templates.get(texts.t('s5', self.language), {}).get(self.language, "")
         self.solution_steps.append(template.format(
             step=1, func=self.func, angle=self.value_str, result=result

@@ -50,11 +50,9 @@ class PermRankTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.perm = list(range(1, self.n + 1))
         random.shuffle(self.perm)
-        self.digits, self.running = factorial_rank(self.perm)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.rank = self.running[-1]
-        self.digit = self.digits[self.k - 1]
-        self.answer = self.rank if self.task_type == "rank" else self.digit
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -65,6 +63,22 @@ class PermRankTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.digits, self.running = factorial_rank(self.perm)
+
+    def _recompute_stage_2(self):
+        self.rank = self.running[-1]
+        self.digit = self.digits[self.k - 1]
+        self.answer = self.rank if self.task_type == 'rank' else self.digit
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, value=value, digit=digit, rank=rank)
             for index, (value, digit, rank) in enumerate(zip(self.perm, self.digits, self.running), 1)
@@ -74,9 +88,11 @@ class PermRankTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

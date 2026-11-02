@@ -17,6 +17,9 @@ def is_triangle(a: int, b: int, c: int) -> bool:
     return a + b > c and a + c > b and b + c > a
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class TriangleSidesTask(BaseMathTask):
     TASK_TYPE = "triangle_sides"
     TASK_TYPES = ["possible", "max_side"]
@@ -60,6 +63,12 @@ class TriangleSidesTask(BaseMathTask):
             return texts.t("s0", language, a=self.a, b=self.b, c=self.c)
         return texts.t("s1", language, a=self.a, b=self.b)
 
+    def _recompute_execution(self):
+        self.max_side = self.a + self.b - 1
+        self.possible = self.a+self.b>self.c and self.a+self.c>self.b and self.b+self.c>self.a
+        self.answer = self.possible if self.task_type == 'possible' else self.max_side
+
+    @recorded_solver(('a', 'b', 'c', 'task_type'), derived=('answer', 'final_answer', 'max_side', 'possible'), prepare='_recompute_execution')
     def solve(self):
         if self.task_type == "possible":
             step = texts.t(
@@ -75,8 +84,7 @@ class TriangleSidesTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "possible":
             return U.verify_bool(prediction, self.possible)
         return U.verify_int(prediction, self.max_side)

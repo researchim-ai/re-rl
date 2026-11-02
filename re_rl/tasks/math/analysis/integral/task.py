@@ -15,6 +15,7 @@ texts = TaskTexts(__file__)
 
 
 import random
+from fractions import Fraction
 import math
 from typing import List, Dict, Any, ClassVar, Tuple
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
@@ -27,6 +28,9 @@ try:
     SYMPY_AVAILABLE = True
 except ImportError:
     SYMPY_AVAILABLE = False
+
+
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class IntegralTask(BaseMathTask):
@@ -192,6 +196,7 @@ class IntegralTask(BaseMathTask):
         template = templates.get(self.task_type, {}).get(self.language, "")
         return template.format(integral_expression=integral_expr)
     
+    @recorded_solver(('coefficients', 'lower_bound', 'task_type', 'trig_coef', 'trig_type', 'upper_bound'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -224,13 +229,13 @@ class IntegralTask(BaseMathTask):
                 continue
             
             new_power = power + 1
-            new_coef = coef / new_power
+            new_coef = Fraction(str(coef)) / new_power
             
             # Форматируем результат
             if new_power == 1:
-                term = f"{new_coef:.4g}x" if abs(new_coef) != 1 else "x"
+                term = f"{new_coef}x" if abs(new_coef) != 1 else "x"
             else:
-                term = f"{new_coef:.4g}x^{new_power}" if abs(new_coef) != 1 else f"x^{new_power}"
+                term = f"{new_coef}x^{new_power}" if abs(new_coef) != 1 else f"x^{new_power}"
             
             if new_coef < 0:
                 term = f"({term})"
@@ -240,7 +245,7 @@ class IntegralTask(BaseMathTask):
             step_template = templates.get("apply_power", {}).get(self.language, "")
             self.solution_steps.append(step_template.format(
                 step=step, coef=coef, n=power, new_n=new_power, 
-                result=f"{new_coef:.4g}x^{new_power}"
+                result=f"{new_coef}x^{new_power}"
             ))
             step += 1
         
@@ -262,7 +267,7 @@ class IntegralTask(BaseMathTask):
             if coef == 0:
                 continue
             new_power = power + 1
-            new_coef = coef / new_power
+            new_coef = Fraction(str(coef)) / new_power
             result_terms.append((new_coef, new_power))
         
         # Вычисляем F(b) и F(a)
@@ -276,10 +281,10 @@ class IntegralTask(BaseMathTask):
         step_template = templates.get("evaluate_definite", {}).get(self.language, "")
         self.solution_steps.append(step_template.format(
             step=1, a=self.lower_bound, b=self.upper_bound,
-            fa=f"{fa:.4f}", fb=f"{fb:.4f}", result=f"{result:.4f}"
+            fa=str(fa), fb=str(fb), result=str(result)
         ))
         
-        self.final_answer = f"{result:.4f}"
+        self.final_answer = str(result)
     
     def _solve_indefinite_trig(self, templates):
         """Неопределённый интеграл от тригонометрии."""
@@ -313,21 +318,31 @@ class IntegralTask(BaseMathTask):
     
     def _solve_area(self, templates):
         """Площадь под кривой."""
-        # То же, что и определённый интеграл
-        self._solve_definite_polynomial(templates)
-        
-        # Берём модуль для площади
-        try:
-            area = abs(float(self.final_answer))
-            self.final_answer = f"{area:.4f}"
-        except:
-            pass
-    
+        x = sp.Symbol('x')
+        polynomial = sp.Poly.from_list([sp.Rational(str(c)) for c in self.coefficients], x)
+        left, right = sorted((self.lower_bound, self.upper_bound))
+        roots = polynomial.intervals(eps=sp.Rational(1, 10**14))
+        points = [left]
+        for (lo, hi), multiplicity in roots:
+            root = (lo+hi)/2
+            if left < root < right:
+                points.append(root)
+        points.append(right)
+        coefficients = [sp.Rational(str(c)) / (len(self.coefficients)-i) for i,c in enumerate(self.coefficients)]
+        def primitive(point):
+            return sum(c * point**(len(coefficients)-i) for i,c in enumerate(coefficients))
+        area = sp.Rational(0)
+        for start, finish in zip(points, points[1:]):
+            segment = primitive(finish)-primitive(start)
+            area += abs(segment)
+            self.solution_steps.append(f'∫[{start}, {finish}] f(x) dx = {segment}; |{segment}| = {abs(segment)}; Σ = {area}')
+        self.final_answer = f'{float(area):.8g}'
+
     def _format_integrated_result(self, terms: List[Tuple[float, int]]) -> str:
         """Форматирует результат интегрирования."""
         parts = []
         for i, (coef, power) in enumerate(terms):
-            if abs(coef) < 0.0001:
+            if coef == 0:
                 continue
             
             if i == 0:
@@ -338,9 +353,9 @@ class IntegralTask(BaseMathTask):
             abs_coef = abs(coef)
             
             if power == 1:
-                term = f"{abs_coef:.4g}x" if abs_coef != 1 else "x"
+                term = f"{abs_coef}x" if abs_coef != 1 else "x"
             else:
-                term = f"{abs_coef:.4g}x^{power}" if abs_coef != 1 else f"x^{power}"
+                term = f"{abs_coef}x^{power}" if abs_coef != 1 else f"x^{power}"
             
             parts.append(f"{sign}{term}")
         

@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GasLawsTask(BaseMathTask):
     """Генератор задач на газовые законы."""
     
@@ -108,6 +111,7 @@ class GasLawsTask(BaseMathTask):
             return template.format(P1=self.P1, V1=self.V1, T1=self.T1, V2=self.V2, T2=self.T2)
         return ""
     
+    @recorded_solver(('P1', 'R', 'T', 'T1', 'T2', 'V', 'V1', 'V2', 'n', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("gas_laws", {}).get("steps", {})

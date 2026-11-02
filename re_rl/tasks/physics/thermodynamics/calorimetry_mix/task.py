@@ -12,6 +12,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CalorimetryMixTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """T = Σ(m·c·T)/Σ(m·c); либо восстановление неизвестной T_x при заданном T_eq."""
 
@@ -73,6 +76,7 @@ class CalorimetryMixTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(rows=self._rows_str())
         return p.format(rows=self._rows_str(), m=self.m_x, c=self.c_x, Teq=self._Teq)
 
+    @recorded_solver(('_Teq', 'c_x', 'm_x', 'rows', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["calorimetry_mix"]["steps"]

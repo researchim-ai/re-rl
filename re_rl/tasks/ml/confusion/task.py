@@ -9,6 +9,8 @@ texts = TaskTexts(__file__)
 
 
 import random
+from re_rl.tasks.execution_trace import ExecutionTrace
+from re_rl.tasks.recomputed_execution import verify_scalar
 from fractions import Fraction
 from typing import Any, ClassVar, Dict, List
 
@@ -46,7 +48,17 @@ class ConfusionMetricsTask(BaseMathTask):
         self.n = int(p["n"])
         self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
         self.augment = augment
-        self._build()
+        if self.task_type not in self.TASK_TYPES:
+            raise ValueError('unknown_task_type')
+        given_true, given_pred = kwargs.get('y_true'), kwargs.get('y_pred')
+        if given_true is None and given_pred is None:
+            self._build()
+        else:
+            if given_true is None or given_pred is None:
+                raise ValueError('both_label_arrays_are_required')
+            self.y_true, self.y_pred = list(given_true), list(given_pred)
+            self.n = len(self.y_true)
+            self._calculate()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -71,6 +83,16 @@ class ConfusionMetricsTask(BaseMathTask):
             self.y_true = [1, 1, 0, 0, 1, 0]
             self.y_pred = [1, 0, 0, 1, 1, 0]
             self.c = counts(self.y_true, self.y_pred)
+        self._calculate()
+
+    def _calculate(self):
+        if not self.y_true or len(self.y_true) != len(self.y_pred):
+            raise ValueError('label_arrays_must_have_equal_positive_lengths')
+        if any(type(v) is not int or v not in (0, 1) for v in self.y_true + self.y_pred):
+            raise ValueError('binary_integer_labels_required')
+        self.c = counts(self.y_true, self.y_pred)
+        if not self._ok(self.c):
+            raise ValueError('undefined_metric_denominator')
         tp, fp, fn = self.c["tp"], self.c["fp"], self.c["fn"]
         if self.task_type == "tp":
             self.answer_frac = Fraction(tp)
@@ -94,18 +116,21 @@ class ConfusionMetricsTask(BaseMathTask):
         return ((texts.t('s0', language, yt=yt, yp=yp, names=names, extra=extra)))
 
     def solve(self):
+        self.__dict__.pop('c', None)
+        self.__dict__.pop('answer_frac', None)
+        trace = ExecutionTrace()
+        trace.watch_object(self, ('c', 'answer_frac'))
+        trace.call(self._calculate)
         c = self.c
         shown = fmt_fraction(self.answer_frac)
         step = ((texts.t('s1', self.language, v0=c['tp'], v1=c['fp'], v2=c['fn'], v3=c['tn'], shown=shown)))
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=shown)))]
         self.final_answer = shown
+        trace.finish(self, dict(y_true=self.y_true, y_pred=self.y_pred, task_type=self.task_type))
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        if self.task_type == "tp":
-            return U.verify_int(prediction, int(self.answer_frac))
-        return verify_fraction(prediction, self.answer_frac)
+        self.solve()
+        return verify_scalar(prediction, self.answer_frac, self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -1,0 +1,740 @@
+{
+  "text": {
+    "entropy": {
+      "ru": "Считаем вероятности классов и суммируем вклады −p·log₂(p).",
+      "en": "Compute class probabilities and sum the contributions −p·log₂(p)."
+    },
+    "choose_max": {
+      "ru": "Сравниваем {values}; выбираем {answer}.",
+      "en": "Compare {values}; choose {answer}."
+    },
+    "cosine": {
+      "ru": "Сначала сравниваем знаки скалярных произведений. При одинаковом знаке сравниваем точные квадраты отношений: для отрицательных косинусов порядок обратный. Больший косинус у {answer}.",
+      "en": "First compare the signs of the dot products. For equal signs compare the exact squared ratios; for negative cosines the order is reversed. The larger cosine belongs to {answer}."
+    },
+    "laplace": {
+      "ru": "Используем сглаживание Лапласа: прибавляем 1 к числителю и 2 к знаменателю для двух возможных значений.",
+      "en": "Apply Laplace smoothing: add 1 to each count and 2 to the denominator for two possible values."
+    },
+    "auc": {
+      "ru": "Сравниваем каждую положительную запись с каждой отрицательной: 1 за больший балл, 0 за меньший, 1/2 за равенство.",
+      "en": "Compare every positive record with every negative record: 1 for a higher score, 0 for a lower score, and 1/2 for a tie."
+    },
+    "index_tie": {
+      "ru": "Сравниваем {values}; максимуму соответствует номер {answer}. При равенстве берём меньший номер.",
+      "en": "Compare {values}; the maximum corresponds to index {answer}. Break ties by the smaller index."
+    },
+    "double_q": {
+      "ru": "Выбираем действие по Q₁; значение выбранного действия берём из Q₂. При равенстве Q₁ выбираем меньший номер.",
+      "en": "Select the action using Q₁ and evaluate that action using Q₂. Break Q₁ ties by the smaller index."
+    },
+    "perceptron": {
+      "ru": "Для каждого примера вычисляем z=w·x+b. Если y·z≤0, обновляем w←w+yx и b←b+y; иначе сохраняем параметры.",
+      "en": "For each example compute z=w·x+b. If y·z≤0, update w←w+yx and b←b+y; otherwise retain the parameters."
+    },
+    "pagerank": {
+      "ru": "Для {n} вершин используем rᵢ=1/(2n)+(1/2)Σⱼrⱼ/deg⁺(j). Строим и решаем систему линейных уравнений.",
+      "en": "For {n} vertices use rᵢ=1/(2n)+(1/2)Σⱼrⱼ/deg⁺(j). Construct and solve the linear system."
+    },
+    "levenshtein": {
+      "ru": "D[i,j] — расстояние между префиксами. Выбираем минимум стоимости удаления, вставки и замены (0 при совпадении).",
+      "en": "D[i,j] is the distance between prefixes. Minimize deletion, insertion and substitution costs (0 for a match)."
+    },
+    "lcs": {
+      "ru": "D[i,j] — длина общей подпоследовательности префиксов. Совпавшие символы продлевают диагональ; иначе выбираем лучший соседний префикс.",
+      "en": "D[i,j] is the LCS length of prefixes. Matching symbols extend the diagonal; otherwise choose the best neighboring prefix."
+    },
+    "local": {
+      "ru": "Локальное выравнивание: D[i,j]=max(0,D[i−1,j−1]+оценка,D[i−1,j]−1,D[i,j−1]−1). Ответ — максимум всей таблицы.",
+      "en": "Local alignment: D[i,j]=max(0,D[i−1,j−1]+score,D[i−1,j]−1,D[i,j−1]−1). The answer is the table maximum."
+    },
+    "alignment": {
+      "ru": "Глобальное выравнивание: совпадение +1, несовпадение −1, пропуск −1. D[i,j] — лучший вес выравнивания префиксов.",
+      "en": "Global alignment: match +1, mismatch −1, gap −1. D[i,j] is the best alignment score of prefixes."
+    },
+    "weighted": {
+      "ru": "Сортируем работы по окончанию. D[i] — максимальная прибыль первых i работ; сравниваем пропуск работы и её прибыль плюс лучшее совместимое расписание.",
+      "en": "Sort jobs by finish time. D[i] is the best profit of the first i jobs; compare skipping a job with taking it and the best compatible schedule."
+    },
+    "grid": {
+      "ru": "В первую строку и первый столбец ведёт по одному пути. В остальные клетки число путей равно сумме путей сверху и слева.",
+      "en": "The first row and column each have one path. Other cells sum paths from above and from the left."
+    },
+    "coins": {
+      "ru": "D[s] — число разменов суммы s. D[0]=1. Добавляем номиналы по одному, обновляя суммы по возрастанию: так порядок монет не создаёт повторных разменов.",
+      "en": "D[s] counts ways to make s, with D[0]=1. Add denominations one at a time and update sums upward, so coin order does not duplicate combinations."
+    },
+    "optimal_bst": {
+      "ru": "D[i,j] — минимальная стоимость дерева ключей от i до j. Перебираем корень: стоимость поддеревьев плюс сумма частот на интервале.",
+      "en": "D[i,j] is the minimum BST cost for keys i through j. Try every root: add the subtree costs and the interval frequency sum."
+    },
+    "palindrome_subseq": {
+      "ru": "D[i,j] — длина палиндромной подпоследовательности на интервале. Совпадающие края добавляют 2; иначе исключаем один из краёв.",
+      "en": "D[i,j] is the longest palindromic subsequence on an interval. Equal endpoints add 2; otherwise discard one endpoint."
+    },
+    "nussinov": {
+      "ru": "D[i,j] — максимальное число непересекающихся пар на интервале РНК. Проверяем пропуск края, допустимую пару краёв и все разбиения на два интервала.",
+      "en": "D[i,j] is the maximum number of noncrossing RNA pairs on an interval. Check unused endpoints, an allowed endpoint pair, and every split into two intervals."
+    },
+    "container": {
+      "ru": "Площадь равна расстоянию между стенками, умноженному на меньшую высоту. После проверки сдвигаем меньшую стенку: другая пара с ней и меньшей шириной не улучшит результат.",
+      "en": "Area equals width times the shorter wall. Move the shorter wall after checking: retaining it with a smaller width cannot improve the area."
+    },
+    "rain": {
+      "ru": "Для каждого столбца уровень воды ограничен меньшим из максимумов высот слева и справа. Вычитаем высоту столбца и суммируем неотрицательные объёмы.",
+      "en": "Each column is capped by the smaller maximum height on its left and right. Subtract the column height and sum nonnegative volumes."
+    },
+    "histogram": {
+      "ru": "Храним возрастающий стек высот. При меньшей высоте завершаем прямоугольники снятых столбцов и вычисляем их максимальную ширину.",
+      "en": "Maintain an increasing stack of heights. A shorter bar closes rectangles for popped bars; compute each maximal width."
+    },
+    "topo": {
+      "ru": "D[S] — число способов упорядочить уже выбранные вершины S. Следующей берём только вершину, все предшественники которой уже в S. Нумерация вершин с 0.",
+      "en": "D[S] counts orders of selected vertices S. Append only vertices whose predecessors are all in S. Vertices are numbered from 0."
+    },
+    "gas": {
+      "ru": "Накапливаем запас топлива gas−cost. Если запас отрицателен, ни одна станция текущего отрезка не подходит как начало.",
+      "en": "Accumulate fuel gas−cost. If the tank becomes negative, no station in the current segment can be the start."
+    },
+    "gas_restart": {
+      "ru": "Начала от {left} до {right} исключены; пробуем {next} с нулевым запасом.",
+      "en": "Starts {left} through {right} are ruled out; try {next} with an empty tank."
+    },
+    "alpha_beta": {
+      "ru": "Корень MAX выбирает максимальную оценку ветвей MIN. В MIN отслеживаем минимум; если он не больше уже доступного MAX значения α, остаток ветви не нужен.",
+      "en": "The MAX root chooses the largest MIN-branch value. Track each branch minimum; when it is no larger than MAX’s existing α, the rest of that branch cannot improve the result."
+    },
+    "prune": {
+      "ru": "β={beta}≤α={alpha}: отсекаем оставшиеся {count} листьев этой ветви.",
+      "en": "β={beta}≤α={alpha}: prune the remaining {count} leaves in this branch."
+    },
+    "binary": {
+      "ru": "Поддерживаем диапазон возможных индексов [l,r]. Сравниваем цель со средним элементом и исключаем неподходящую половину. Индексы с 0.",
+      "en": "Maintain candidate indices [l,r]. Compare the target with the middle element and discard the impossible half. Indices start at 0."
+    },
+    "huffman": {
+      "ru": "Объединяем две минимальные частоты. Их сумма добавляется к стоимости и возвращается в очередь.",
+      "en": "Merge the two smallest frequencies. Add their sum to the total cost and return it to the queue."
+    },
+    "brackets": {
+      "ru": "Открывающие скобки кладём в стек. Каждая закрывающая должна соответствовать последней незакрытой; в конце стек должен быть пуст.",
+      "en": "Push opening brackets onto a stack. Every closing bracket must match the latest unclosed bracket; the final stack must be empty."
+    },
+    "base_reverse": {
+      "ru": "Читаем остатки {digits} в обратном порядке: {result}.",
+      "en": "Read remainders {digits} in reverse order: {result}."
+    },
+    "kmp": {
+      "ru": "π[i] — длина наибольшего собственного префикса, совпадающего с суффиксом p[0:i+1]. При несовпадении переходим к π[j−1]. Индексы с 0.",
+      "en": "π[i] is the longest proper prefix matching a suffix of p[0:i+1]. On mismatch fall back to π[j−1]. Indices start at 0."
+    },
+    "dsu": {
+      "ru": "Начинаем с одноэлементных компонент. При объединении сливаем разные компоненты; повторная связь число компонент не меняет.",
+      "en": "Start with singleton components. Union merges distinct components; a repeated connection leaves their count unchanged."
+    },
+    "no_inversions": {
+      "ru": "Ни одна пара i<j не имеет a[i]>a[j]: инверсий нет.",
+      "en": "No pair i<j has a[i]>a[j]: there are no inversions."
+    },
+    "word_ladder": {
+      "ru": "Поиск в ширину: соседние слова отличаются ровно одной буквой. Первое посещение задаёт кратчайшее расстояние.",
+      "en": "Breadth-first search: neighboring words differ by exactly one letter. The first visit gives the shortest distance."
+    },
+    "unreachable": {
+      "ru": "Очередь исчерпана, целевое состояние недостижимо.",
+      "en": "The queue is exhausted and the target is unreachable."
+    },
+    "dfa": {
+      "ru": "Начальное разбиение отделяет принимающие состояния. Делим каждый блок по блокам назначения переходов, пока разбиение не стабилизируется.",
+      "en": "Initially separate accepting states. Split blocks by the destination blocks of transitions until the partition stabilizes."
+    },
+    "cyk": {
+      "ru": "C[i,j] содержит нетерминалы, выводящие подстроку w[i:j]. Начинаем с терминальных правил, затем проверяем все разбиения и бинарные правила.",
+      "en": "C[i,j] contains nonterminals deriving w[i:j]. Initialize terminal rules, then check every split and binary production."
+    },
+    "truth_assignments": {
+      "ru": "Перебираем значения логических переменных и вычисляем формулу для каждой подстановки.",
+      "en": "Enumerate truth assignments and evaluate the formula under each assignment."
+    },
+    "turing": {
+      "ru": "На каждом шаге читаем символ под головкой, применяем заданный переход, записываем символ, сдвигаем головку и меняем состояние.",
+      "en": "At each step read the symbol under the head, apply the specified transition, write a symbol, move the head and change state."
+    },
+    "gaussian": {
+      "ru": "Записываем расширенную матрицу [A|b] и выполняем элементарные преобразования строк, сохраняющие решения системы.",
+      "en": "Write the augmented matrix [A|b] and perform elementary row operations that preserve the solution set."
+    },
+    "gram": {
+      "ru": "Ортогонализация Грама–Шмидта: из каждого вектора вычитаем его проекции на уже построенные ортогональные векторы.",
+      "en": "Gram–Schmidt: subtract projections of each vector onto previously constructed orthogonal vectors."
+    },
+    "matrix_product": {
+      "ru": "Для каждого элемента C[i,j] складываем произведения элементов строки A[i,*] и столбца B[*,j].",
+      "en": "For every C[i,j], sum products of entries in row A[i,*] and column B[*,j]."
+    },
+    "inverse": {
+      "ru": "Преобразуем [A|I] к [I|A⁻¹] элементарными операциями строк.",
+      "en": "Reduce [A|I] to [I|A⁻¹] using elementary row operations."
+    },
+    "rank": {
+      "ru": "Приводим матрицу к ступенчатому виду. Ранг равен числу ведущих элементов.",
+      "en": "Reduce the matrix to echelon form. The rank equals the number of pivots."
+    },
+    "bezout": {
+      "ru": "На каждом шаге Евклида сохраняем представление остатка как линейной комбинации исходных чисел. Последний ненулевой остаток — НОД.",
+      "en": "At each Euclidean step retain the remainder as a linear combination of the original numbers. The last nonzero remainder is the GCD."
+    },
+    "continued": {
+      "ru": "Делим числитель на знаменатель, записываем целую часть и продолжаем с обратной дробью от остатка.",
+      "en": "Divide numerator by denominator, record the integer part, then continue with the reciprocal of the remainder fraction."
+    },
+    "integrate_terms": {
+      "ru": "Интегрируем каждое слагаемое отдельно: ∫c·xⁿdx = c·xⁿ⁺¹/(n+1).",
+      "en": "Integrate each term separately: ∫c·xⁿdx = c·xⁿ⁺¹/(n+1)."
+    },
+    "differentiate_terms": {
+      "ru": "Дифференцируем сумму по слагаемым: d(c·xⁿ)/dx = c·n·xⁿ⁻¹; производная константы равна 0.",
+      "en": "Differentiate term by term: d(c·xⁿ)/dx = c·n·xⁿ⁻¹; the derivative of a constant is 0."
+    },
+    "partial": {
+      "ru": "Берём производную по {variable}, считая остальные переменные постоянными.",
+      "en": "Differentiate with respect to {variable}, holding other variables constant."
+    },
+    "lhopital": {
+      "ru": "Неопределённость 0/0 или ∞/∞: по правилу Лопиталя заменяем отношение на отношение производных ({numerator})/({denominator}).",
+      "en": "For the indeterminate form 0/0 or ∞/∞, apply L’Hôpital to obtain the ratio of derivatives ({numerator})/({denominator})."
+    },
+    "lagrange": {
+      "ru": "Строим базис Лагранжа Lᵢ(x)=∏ⱼ≠ᵢ(x−xⱼ)/(xᵢ−xⱼ), затем складываем yᵢLᵢ(x).",
+      "en": "Build the Lagrange basis Lᵢ(x)=∏ⱼ≠ᵢ(x−xⱼ)/(xᵢ−xⱼ), then sum yᵢLᵢ(x)."
+    },
+    "partial_fractions": {
+      "ru": "Раскладываем знаменатель на множители; коэффициенты при простых полюсах находим как вычеты. Проверяем разложение приведением к общему знаменателю.",
+      "en": "Factor the denominator and obtain coefficients at simple poles as residues. Verify the decomposition by combining denominators."
+    },
+    "least_squares": {
+      "ru": "Для прямой y=kx+b накапливаем суммы x, y, x² и xy, затем решаем нормальные уравнения.",
+      "en": "For the line y=kx+b, accumulate x, y, x² and xy, then solve the normal equations."
+    },
+    "z_test": {
+      "ru": "Двусторонний z-тест: стандартизуем разность выборочного среднего и H₀, затем сравниваем модуль статистики с критическим значением.",
+      "en": "Two-sided z-test: standardize the difference between the sample mean and H₀, then compare the absolute statistic with the critical value."
+    },
+    "read_chart": {
+      "ru": "Считываем значения категорий с изображения и сравниваем их, одновременно накапливая сумму.",
+      "en": "Read category values from the image and compare them while accumulating their sum."
+    },
+    "trapezoids": {
+      "ru": "На каждом отрезке берём ширину и среднюю высоту. Площадь трапеции — (h₁+h₂)Δx/2; затем складываем площади.",
+      "en": "For each interval take its width and mean height. Its trapezoid area is (h₁+h₂)Δx/2; sum the areas."
+    },
+    "histogram_data": {
+      "ru": "Высота столбца задаёт кратность значения. Восстанавливаем позиции в отсортированной выборке по накопленным частотам.",
+      "en": "Bar height gives the multiplicity of a value. Recover positions in the sorted sample from cumulative frequencies."
+    },
+    "board_coords": {
+      "ru": "Нумеруем строки сверху вниз, столбцы слева направо, начиная с 1. Считываем каждую фигуру и цвет её клетки.",
+      "en": "Number rows top to bottom and columns left to right from 1. Read every piece and its square color."
+    },
+    "dark": {
+      "ru": "тёмная",
+      "en": "dark"
+    },
+    "light": {
+      "ru": "светлая",
+      "en": "light"
+    },
+    "row_color": {
+      "ru": "Строка {row}, цвет {color}: столбцы {columns}; клеток {count}, накоплено {total}.",
+      "en": "Row {row}, color {color}: columns {columns}; {count} cells, running total {total}."
+    },
+    "queens": {
+      "ru": "Проверяем каждую пару ферзей: общий столбец или равенство |Δстрока|=|Δстолбец| означает атаку.",
+      "en": "Check every queen pair: a shared column or |Δrow|=|Δcolumn| means an attack."
+    },
+    "shoelace": {
+      "ru": "Обходим вершины по заданному порядку, включая замыкающее ребро. Складываем xᵢyᵢ₊₁−xᵢ₊₁yᵢ и берём половину модуля.",
+      "en": "Visit vertices in order, including the closing edge. Sum xᵢyᵢ₊₁−xᵢ₊₁yᵢ and take half the absolute sum."
+    },
+    "plot_crossings": {
+      "ru": "Просматриваем изображённую кривую слева направо и отмечаем различные точки её пересечения или касания оси y=0.",
+      "en": "Scan the displayed curve from left to right and identify distinct intersections or tangencies with y=0."
+    },
+    "plot_y0": {
+      "ru": "Находим вертикальную ось x=0 и считываем ординату пересечения кривой с ней: y={y}.",
+      "en": "Find the vertical axis x=0 and read the curve’s ordinate there: y={y}."
+    },
+    "plot_root_count": {
+      "ru": "Различных точек с y=0 в показанном окне: {count}.",
+      "en": "Number of distinct points with y=0 in the displayed window: {count}."
+    },
+    "projectile_range": {
+      "ru": "Начало траектории находится на оси y=0 при x=0. Второе пересечение с этой осью — x={r}; дальность равна {r}−0={r}.",
+      "en": "The trajectory starts on y=0 at x=0. The second intersection is x={r}; the range is {r}−0={r}."
+    },
+    "projectile_height": {
+      "ru": "Находим вершину изображённой параболы: (x,y)=({x},{y}). Наибольшая высота — её ордината {y}.",
+      "en": "Read the vertex of the displayed parabola: (x,y)=({x},{y}). Its ordinate {y} is the maximum height."
+    },
+    "box": {
+      "ru": "По шкале диаграммы: левый ус {lo}, левая граница ящика Q1={q1}, линия медианы {med}, правая граница Q3={q3}, правый ус {hi}.",
+      "en": "Read the plot scale: left whisker {lo}, left box edge Q1={q1}, median line {med}, right edge Q3={q3}, right whisker {hi}."
+    },
+    "number_line": {
+      "ru": "Считываем координату отмеченной точки по подписанным делениям: {a}.",
+      "en": "Read the marked point against the labeled ticks: {a}."
+    },
+    "hull": {
+      "ru": "Строим нижнюю и верхнюю цепочки по отсортированным точкам. Сохраняем только левые повороты; внутренние и промежуточные коллинеарные точки исключаем.",
+      "en": "Build lower and upper chains from sorted points. Keep left turns; discard interior and intermediate collinear points."
+    },
+    "hull_remove": {
+      "ru": "Точка {point} не образует левый поворот и удаляется из текущей цепочки.",
+      "en": "Point {point} does not form a left turn and is removed from the current chain."
+    },
+    "constraint_candidates": {
+      "ru": "Перебираем допустимые расположения; начальное число кандидатов {count}.",
+      "en": "Enumerate legal arrangements; initially there are {count} candidates."
+    },
+    "circular_anchor": {
+      "ru": "Для круглого стола фиксируем {name} на первом месте: повороты не создают новых рассадок.",
+      "en": "For the circular table anchor {name} in the first seat: rotations do not create new arrangements."
+    },
+    "constraint_filter": {
+      "ru": "Условие «{clue}»: было {before} кандидатов, остаётся {after}.",
+      "en": "Constraint “{clue}”: {before} candidates before, {after} remaining."
+    },
+    "neighbors": {
+      "ru": "Во всех оставшихся рассадках множества соседей {name}: {values}.",
+      "en": "Across all remaining arrangements, the neighbor sets of {name} are {values}."
+    },
+    "state_initial": {
+      "ru": "Начальное состояние: люди {rooms}; предметы {items}.",
+      "en": "Initial state: people {rooms}; items {items}."
+    },
+    "state_event": {
+      "ru": "{event} Состояние после действия: люди {rooms}; расположение предметов {items}.",
+      "en": "{event} State after the action: people {rooms}; item locations {items}."
+    },
+    "mex": {
+      "ru": "g(s) — минимальное неотрицательное число, отсутствующее среди чисел Гранди достижимых позиций. Независимые компоненты объединяются XOR.",
+      "en": "g(s) is the smallest nonnegative integer absent from the Grundy values of reachable positions. Independent components combine by XOR."
+    },
+    "misere_ones": {
+      "ru": "Все кучки единичные. При проигрыше взявшего последнюю фишку выигрывает первый тогда и только тогда, когда число кучек чётно: n={n}, n mod 2={parity}.",
+      "en": "Every heap has size one. With the last mover losing, the first player wins exactly when the number of heaps is even: n={n}, n mod 2={parity}."
+    },
+    "nim_winner": {
+      "ru": "XOR={value}. При нуле позиция проигрышная; при ненулевом XOR можно сделать его нулевым.",
+      "en": "XOR={value}. Zero is a losing position; a nonzero XOR admits a move to zero."
+    },
+    "winning_positions": {
+      "ru": "Позиция выигрышна, если есть ход в проигрышную. Перебираем размеры позиций снизу вверх.",
+      "en": "A position is winning if a move reaches a losing position. Compute positions from smaller to larger."
+    },
+    "wythoff": {
+      "ru": "Проигрышные пары Витхоффа имеют вид (⌊kφ⌋,⌊kφ²⌋), φ=(1+√5)/2, k=b−a. Сравниваем с данной парой.",
+      "en": "Wythoff losing pairs have the form (⌊kφ⌋,⌊kφ²⌋), φ=(1+√5)/2, k=b−a. Compare against the given pair."
+    },
+    "chomp": {
+      "ru": "Размер доски {rows}×{cols}. Доска 1×1 оставляет только отравленную клетку и проигрышна. Для любой большей прямоугольной доски выигрыш первого следует из аргумента заимствования стратегии: если пробный ход выигрышен — он подходит; иначе ответ соперника можно сделать первым ходом.",
+      "en": "The board is {rows}×{cols}. A 1×1 board has only the poisoned square and is losing. Any larger rectangular board is first-player winning by strategy stealing: if the trial move wins, use it; otherwise the opponent’s winning reply can be made as the first move."
+    },
+    "unify": {
+      "ru": "Сопоставляем термы: одинаковые символы функций раскрываем по аргументам, переменные связываем с термами без вхождения этой переменной.",
+      "en": "Unify terms by decomposing equal function symbols and binding variables to terms that do not contain that variable."
+    },
+    "occurs_fail": {
+      "ru": "Переменная {name} входит в {term}: конечная подстановка невозможна.",
+      "en": "Variable {name} occurs in {term}: no finite substitution exists."
+    },
+    "symbol_conflict": {
+      "ru": "Символы или арности различаются: термы не унифицируются.",
+      "en": "Different symbols or arities prevent unification."
+    },
+    "action_move": {
+      "ru": "{person} переходит в {target}.",
+      "en": "{person} moves to {target}."
+    },
+    "action_take": {
+      "ru": "{person} берёт {target}.",
+      "en": "{person} picks up {target}."
+    },
+    "action_drop": {
+      "ru": "{person} оставляет {target} в {room}.",
+      "en": "{person} leaves {target} in {room}."
+    },
+    "modexp": {
+      "ru": "Используем двоичное возведение в степень: для каждого бита показателя умножаем накопленный остаток, затем возводим основание в квадрат по модулю.",
+      "en": "Use binary exponentiation: for each exponent bit multiply the accumulated residue when the bit is one, then square the base modulo m."
+    },
+    "remaining_prime": {
+      "ru": "Оставшийся множитель {value} прост: пробный делитель уже превышает его квадратный корень.",
+      "en": "Remaining factor {value} is prime: trial divisors have exceeded its square root."
+    },
+    "integer_sqrt": {
+      "ru": "Бинарным поиском находим q: q²≤n<(q+1)².",
+      "en": "Binary search for q with q²≤n<(q+1)²."
+    },
+    "rpn": {
+      "ru": "Числа кладём в стек. Для оператора снимаем сначала правый, затем левый операнд, вычисляем значение и возвращаем его в стек.",
+      "en": "Push numbers onto the stack. An operator pops the right operand, then the left operand, computes their result and pushes it back."
+    },
+    "round_robin": {
+      "ru": "Все процессы поступают в момент 0. Берём первый из очереди, выполняем не более кванта, незавершённый процесс возвращаем в конец.",
+      "en": "All processes arrive at time 0. Execute the front process for at most one quantum and return an unfinished process to the queue tail."
+    },
+    "interval_greedy": {
+      "ru": "Сортируем интервалы по окончанию. Принимаем интервал, если его начало не раньше окончания последнего выбранного.",
+      "en": "Sort intervals by finish time. Accept an interval if it starts no earlier than the last selected interval finishes."
+    },
+    "interval_sweep": {
+      "ru": "Проходим события по времени: начало даёт +1, конец −1. При равном времени сначала обрабатываем конец. Максимум занятости даёт число одновременно активных интервалов.",
+      "en": "Sweep events in time order: start +1, finish −1. At equal times process finishes first. Peak occupancy gives the number of simultaneous intervals."
+    },
+    "fractional": {
+      "ru": "Сортируем предметы по убыванию стоимости единицы массы. Берём целый предмет или остаток вместимости и накапливаем стоимость.",
+      "en": "Sort items by decreasing value per unit weight. Take each whole item or the remaining capacity and accumulate its value."
+    },
+    "second_price": {
+      "ru": "Максимальная ставка {highest}: победитель {winner}. Платёж равен второй по величине ставке {payment}; при равенстве ставок учитываем правило выбора меньшего номера.",
+      "en": "Highest bid {highest}: winner {winner}. The payment is the second-highest bid {payment}; break winner ties by the smaller index."
+    },
+    "nash": {
+      "ru": "В смешанном равновесии Нэша вероятности делают соперника безразличным между его двумя действиями. Приравниваем ожидаемые выигрыши и решаем два линейных уравнения.",
+      "en": "In mixed Nash equilibrium the probabilities make the opponent indifferent between two actions. Equate expected payoffs and solve the two linear equations."
+    },
+    "shapley": {
+      "ru": "Для каждой перестановки игроков вычисляем предельный вклад выбранного игрока в коалицию его предшественников; затем берём среднее.",
+      "en": "For every player permutation compute the selected player’s marginal contribution to the predecessor coalition, then average."
+    },
+    "program": {
+      "ru": "Исполняем данную в условии программу по порядку; после каждого присваивания показываем состояние её переменных.",
+      "en": "Execute the program supplied in the question in order; show its variables after each assignment."
+    },
+    "loop_iteration": {
+      "ru": "Итерация {i} из {count}.",
+      "en": "Iteration {i} of {count}."
+    },
+    "majority": {
+      "ru": "Алгоритм голосования: при нулевом балансе выбираем нового кандидата, одинаковое значение увеличивает баланс, другое уменьшает. Затем проверяем частоту кандидата.",
+      "en": "Voting algorithm: at zero balance choose a new candidate; matching values increase the balance and others decrease it. Then verify the candidate frequency."
+    },
+    "heap": {
+      "ru": "Для максимальной кучи родитель не меньше детей. При нарушении меняем его с большим ребёнком и продолжаем вниз.",
+      "en": "In a max heap each parent is at least as large as its children. On violation swap with the larger child and continue downward."
+    },
+    "mapped_cache": {
+      "ru": "Блок = адрес // размер блока; индекс = блок mod число строк; тег = блок // число строк. Попадание возможно только при совпадении сохранённого тега.",
+      "en": "Block = address // block size; index = block mod number of lines; tag = block // number of lines. A hit requires the stored tag to match."
+    },
+    "page_fifo": {
+      "ru": "FIFO: при промахе вытесняем страницу, загруженную раньше остальных.",
+      "en": "FIFO: on a fault evict the earliest loaded page."
+    },
+    "page_lru": {
+      "ru": "LRU: при промахе вытесняем страницу, к которой дольше всего не обращались.",
+      "en": "LRU: on a fault evict the least recently used page."
+    },
+    "page_opt": {
+      "ru": "OPT: вытесняем страницу, следующее использование которой дальше всего в будущем (или отсутствует).",
+      "en": "OPT: evict the page whose next use lies furthest in the future, including no future use."
+    },
+    "blocking": {
+      "ru": "Проверяем все несопоставленные пары: блокирующая пара возникает только при взаимном предпочтении друг друга текущим партнёрам.",
+      "en": "Check every unmatched pair: it blocks only if both prefer each other to their current partners."
+    },
+    "blocking_pair": {
+      "ru": "предпочтение предлагающего {p}, принимающего {a}; блокирует {both}.",
+      "en": "proposer preference {p}, receiver preference {a}; blocking {both}."
+    },
+    "matching": {
+      "ru": "Свободный предлагающий обращается к следующему по предпочтению принимающему. Принимающий сохраняет лучшего из текущего и нового предложений.",
+      "en": "A free proposer approaches the next receiver on the preference list. The receiver keeps the preferred current or new proposal."
+    },
+    "proposal_accept": {
+      "ru": "P{p}→A{a}: принимающий свободен, предложение принято.",
+      "en": "P{p}→A{a}: receiver is free; accept."
+    },
+    "proposal_replace": {
+      "ru": "P{p}→A{a}: A{a} предпочитает P{p} прежнему P{old}; P{old} возвращается в очередь.",
+      "en": "P{p}→A{a}: A{a} prefers P{p} to P{old}; return P{old} to the queue."
+    },
+    "proposal_reject": {
+      "ru": "P{p}→A{a}: A{a} сохраняет P{old}; P{p} продолжит со следующим выбором.",
+      "en": "P{p}→A{a}: A{a} retains P{old}; P{p} continues to the next choice."
+    },
+    "regex_ab": {
+      "ru": "q0: ещё не встречали b; q1: начался блок b; q2: встретили a после b, ошибка. Принимающие: q0,q1.",
+      "en": "q0: no b yet; q1: in the b block; q2: an a appeared after b, invalid. Accepting: q0,q1."
+    },
+    "regex_pairs": {
+      "ru": "q0: ожидаем a или конец; q1: после a ожидаем b; q2: ошибка. Принимающий: q0.",
+      "en": "q0: expect a or end; q1: after a expect b; q2: invalid. Accepting: q0."
+    },
+    "regex_even": {
+      "ru": "q0: прочитано чётное число символов; q1: нечётное. Принимающий: q0.",
+      "en": "q0: even number of symbols read; q1: odd. Accepting: q0."
+    },
+    "regex_aa": {
+      "ru": "q0: суффикс не заканчивается a; q1: последним был a; q2: подстрока aa уже найдена. Принимающий: q2.",
+      "en": "q0: suffix does not end in a; q1: last symbol was a; q2: substring aa found. Accepting: q2."
+    },
+    "regex_ends": {
+      "ru": "q0: начало; q1: начинается с a, последний символ a; q2: начинается с a, последний b; q3: ошибка. Принимающий: q2.",
+      "en": "q0: start; q1: starts with a and ends with a; q2: starts with a and ends with b; q3: invalid. Accepting: q2."
+    },
+    "regex_count_a": {
+      "ru": "q0,q1,q2 считают число a; q3 означает больше двух. Принимающие: q0 и q2.",
+      "en": "q0,q1,q2 count occurrences of a; q3 means more than two. Accepting: q0,q2."
+    },
+    "beta": {
+      "ru": "На каждом шаге сокращаем крайний левый внешний β-редекс: (λx.M)N → M[x:=N], избегая захвата переменных.",
+      "en": "At each step reduce the leftmost outermost β-redex: (λx.M)N → M[x:=N], avoiding variable capture."
+    },
+    "redex_found": {
+      "ru": "Найден β-редекс {term}; терм не в нормальной форме.",
+      "en": "Found β-redex {term}; the term is not in normal form."
+    },
+    "no_redex": {
+      "ru": "β-редексов нет; достигнута нормальная форма.",
+      "en": "No β-redex remains; the term is in normal form."
+    },
+    "assignment": {
+      "ru": "D[S] — минимальная стоимость назначения первых |S| работников работам из S. Перебираем следующую свободную работу; при равной стоимости сравниваем назначения лексикографически.",
+      "en": "D[S] is the minimum cost of assigning the first |S| workers to jobs in S. Try each unused job; break cost ties lexicographically."
+    },
+    "scatter": {
+      "ru": "По координатной сетке сопоставляем положения точек, затем вычисляем центр облака и вклады отклонений в корреляцию. Численные оценки округлены.",
+      "en": "Read point positions against the axes, then compute the cloud center and contributions of deviations to correlation. Numerical estimates are rounded."
+    },
+    "monty": {
+      "ru": "Из {n} дверей сначала выбираем одну. Ведущий открывает все пустые двери, кроме одной альтернативы. Если первый выбор пустой, единственная оставшаяся альтернатива содержит приз; если первый выбор верен, переключение проигрывает.",
+      "en": "Initially choose one of {n} doors. The host opens all empty doors except one alternative. If the initial choice is empty, the sole remaining alternative holds the prize; otherwise switching loses."
+    },
+    "logic_grid": {
+      "ru": "Строим взаимно однозначные соответствия людей напиткам и занятиям. Сначала применяем персональные подсказки, затем связывающие категории.",
+      "en": "Construct bijections from people to drinks and activities. Apply individual clues first, then cross-category links."
+    },
+    "pattern_catalogue": {
+      "ru": "Проверяем предложенные в условии модели по всем данным членам, а не только по последнему. Продолжаем единственную совпавшую модель.",
+      "en": "Check the model catalogue given in the question against every supplied term, not only the last. Continue the unique matching model."
+    },
+    "p_series": {
+      "ru": "Интегральный признак: ряд 1/nᵖ сходится ровно при p>1. Здесь p={p} {comparison} 1.",
+      "en": "By the integral test, the series 1/nᵖ converges exactly for p>1. Here p={p} {comparison} 1."
+    },
+    "geometric_convergence": {
+      "ru": "Геометрический ряд сходится при |q|<1 и расходится при |q|≥1.",
+      "en": "A geometric series converges for |q|<1 and diverges for |q|≥1."
+    },
+    "ratio_diverges": {
+      "ru": "Отношение соседних членов в пределе больше 1; члены не стремятся к нулю, поэтому ряд расходится.",
+      "en": "The limiting ratio exceeds 1; terms do not tend to zero, so the series diverges."
+    },
+    "tournament": {
+      "ru": "Начисляем 3 очка победителю, при ничьей по 1 каждому. Обновляем таблицу после каждого матча.",
+      "en": "Award 3 points to the winner or 1 to each team for a draw. Update standings after every match."
+    },
+    "stars_bars": {
+      "ru": "Размещаем {k} одинаковых объектов по {n} группам: кодируем объекты звёздами, границы групп — разделителями.",
+      "en": "Distribute {k} identical objects among {n} groups: represent objects by stars and group boundaries by separators."
+    },
+    "circular_permutation": {
+      "ru": "Фиксируем один объект, чтобы убрать эквивалентные повороты. Остальные объекты можно переставить произвольно.",
+      "en": "Fix one object to remove equivalent rotations. Permute the remaining objects freely."
+    },
+    "pigeonhole": {
+      "ru": "В {n} ящиках можно разместить по {m}−1 объектов без достижения {m} ни в одном. Следующий объект обязательно нарушит этот предел.",
+      "en": "With {n} boxes, place {m}−1 objects per box without reaching {m} in any box. One more object must exceed that bound."
+    },
+    "share": {
+      "ru": "Восстанавливаем секрет как значение многочлена в 0 по формуле Лагранжа; все операции выполняем по указанному простому модулю.",
+      "en": "Recover the secret as the polynomial value at 0 using Lagrange interpolation; all operations use the given prime modulus."
+    },
+    "area_zeros": {
+      "ru": "Разбиваем отрезок по действительным нулям многочлена, чтобы на каждом участке знак был постоянным. Площади участков складываем по модулю.",
+      "en": "Split the interval at the polynomial’s real zeros so the sign is constant on each part. Sum absolute segment integrals."
+    },
+    "lp": {
+      "ru": "Линейная целевая функция достигает конечного оптимума в одной из вершин допустимого многогранника. Проверяем ограничения и значение функции для каждой вершины.",
+      "en": "A linear objective attains its finite optimum at a vertex of the feasible polyhedron. Check constraints and objective values at each vertex."
+    },
+    "critical": {
+      "ru": "Находим все действительные нули производной. Изолирующие интервалы и кратности указаны ниже; проверяем знак производной с обеих сторон.",
+      "en": "Find every real zero of the derivative. Isolation intervals and multiplicities are listed below; check derivative signs on both sides."
+    },
+    "critical_change": {
+      "ru": "В x≈{point} производная меняет знак, это экстремум; f(x)≈{value}. Переход −→+ даёт минимум, +→− максимум.",
+      "en": "At x≈{point} the derivative changes sign, giving an extremum with f(x)≈{value}. A −→+ change is a minimum, +→− a maximum."
+    },
+    "critical_stationary": {
+      "ru": "В x≈{point} производная знак не меняет: стационарная точка без экстремума, f(x)≈{value}.",
+      "en": "At x≈{point} the derivative does not change sign: a stationary point without an extremum, f(x)≈{value}."
+    },
+    "no_critical_roots": {
+      "ru": "Производная — непрерывный многочлен без действительных нулей; её знак постоянен, локальных экстремумов нет.",
+      "en": "The derivative is a continuous polynomial with no real zeros; its sign is constant and there are no local extrema."
+    },
+    "constant_function": {
+      "ru": "Производная тождественно нулевая: функция постоянна.",
+      "en": "The derivative is identically zero: the function is constant."
+    },
+    "closed_interval": {
+      "ru": "На замкнутом отрезке сравниваем значения в его концах и во всех внутренних критических точках.",
+      "en": "On a closed interval compare both endpoints and every interior critical point."
+    },
+    "conic_parabola": {
+      "ru": "Ровно один квадратичный коэффициент ненулевой, вторая переменная входит линейно: парабола.",
+      "en": "Exactly one squared-variable coefficient is nonzero and the other variable is linear: a parabola."
+    },
+    "conic_hyperbola": {
+      "ru": "A и C имеют противоположные знаки: гипербола.",
+      "en": "A and C have opposite signs: a hyperbola."
+    },
+    "conic_circle": {
+      "ru": "A=C≠0, смешанного члена нет: окружность.",
+      "en": "A=C≠0 and there is no mixed term: a circle."
+    },
+    "conic_ellipse": {
+      "ru": "A и C одного знака, но не равны: эллипс.",
+      "en": "A and C have the same sign but differ: an ellipse."
+    },
+    "segment_test": {
+      "ru": "Проверяем, лежат ли концы каждого отрезка по разные стороны прямой другого. При нулевой ориентации отдельно проверяем попадание на отрезок по координатам.",
+      "en": "Check whether each segment’s endpoints lie on opposite sides of the other line. For zero orientation also test coordinate bounds."
+    },
+    "ray_cast": {
+      "ru": "Проводим из точки горизонтальный луч вправо. Считаем пересечения с рёбрами, учитывая вершины полуоткрытым правилом. Нечётное число означает внутреннюю точку.",
+      "en": "Cast a horizontal ray to the right. Count edge crossings using a half-open vertex rule. An odd count means an interior point."
+    },
+    "on_edge": {
+      "ru": "Точка {point} лежит на ребре {a}–{b}.",
+      "en": "Point {point} lies on edge {a}–{b}."
+    },
+    "outside_edge_span": {
+      "ru": "не входит в вертикальный полуоткрытый диапазон ребра.",
+      "en": "is outside the edge’s half-open vertical span."
+    },
+    "abelian_addition": {
+      "ru": "Сложение целых коммутативно, переход к остаткам сохраняет равенство: группа абелева.",
+      "en": "Integer addition is commutative and reducing modulo n preserves equality: the group is abelian."
+    },
+    "small_symmetric": {
+      "ru": "Для одной или двух точек все перестановки — степени одной перестановки, поэтому они коммутируют.",
+      "en": "For one or two points all permutations are powers of a single permutation, so they commute."
+    },
+    "calendar": {
+      "ru": "Считаем номер дня от начала григорианского календаря с поправками на високосные годы. Номер дня недели: 0 — понедельник, …, 6 — воскресенье.",
+      "en": "Compute the ordinal day in the Gregorian calendar with leap-year corrections. Weekday indices: 0 Monday through 6 Sunday."
+    },
+    "master_levels": {
+      "ru": "Отношение стоимости соседних уровней равно {ratio}. Если оно меньше 1, доминирует верх; равно 1 — добавляется множитель числа уровней; больше 1 — доминируют листья.",
+      "en": "The ratio of adjacent level costs is {ratio}. Below 1 the top dominates; at 1 multiply by the number of levels; above 1 leaves dominate."
+    },
+    "loop_cost": {
+      "ru": "Анализируем именно приведённый в условии код. Стоимости вложенных циклов перемножаются; в последовательных блоках остаётся доминирующий порядок.",
+      "en": "Analyze the code supplied in the question. Nested loop costs multiply; sequential blocks retain the dominant order."
+    },
+    "loop_cost_step": {
+      "ru": "Цикл: {iterations} итераций, стоимость тела {inner}; произведение {result}.",
+      "en": "Loop: {iterations} iterations, body cost {inner}; product {result}."
+    },
+    "allen": {
+      "ru": "Полученные сравнения границ определяют отношение Аллена: {result}.",
+      "en": "These endpoint comparisons identify the Allen relation: {result}."
+    },
+    "lagrange_value": {
+      "ru": "В точке запроса вычисляем каждый множитель базиса Лагранжа, затем складываем взвешенные значения узлов.",
+      "en": "At the query point evaluate every Lagrange basis factor, then sum weighted node values."
+    },
+    "knight": {
+      "ru": "Поиск в ширину по клеткам доски: каждый ход имеет вес 1. При первом достижении клетки её расстояние минимально.",
+      "en": "Breadth-first search over board squares: each move has weight 1. The first visit gives the minimum distance."
+    },
+    "cell_mapping": {
+      "ru": "Переносим каждую клетку по заданному преобразованию. Строки и столбцы нумеруются с 1.",
+      "en": "Map every cell under the specified transformation. Rows and columns are numbered from 1."
+    },
+    "sat_search": {
+      "ru": "Исследуем частичные подстановки и отбрасываем противоречивые ветви. Для найденной полной подстановки отдельно проверяем каждую клаузу.",
+      "en": "Explore partial assignments and reject contradictory branches. Verify every clause under the resulting complete assignment."
+    },
+    "sat_branch": {
+      "ru": "Рассматриваем ветвь с подстановкой {assignment}.",
+      "en": "Explore the branch with assignment {assignment}."
+    },
+    "sat_exhausted": {
+      "ru": "Все ветви поиска исчерпаны; удовлетворяющей подстановки нет.",
+      "en": "All search branches are exhausted; no satisfying assignment exists."
+    },
+    "dimensions": {
+      "ru": "Сопоставляем степени базовых размерностей массы M, длины L и времени T. Безразмерные множители размерность не меняют.",
+      "en": "Compare exponents of the base dimensions mass M, length L and time T. Dimensionless factors do not change dimensions."
+    },
+    "same_truth_values": {
+      "ru": "Полученная таблица истинности задаёт те же наборы истинности, что выражение {expression}.",
+      "en": "This truth table has the same satisfying assignments as {expression}."
+    },
+    "membership": {
+      "ru": "Для каждого элемента проверяем принадлежность исходным множествам и условие требуемой операции.",
+      "en": "For each element check membership in the original sets and the condition for the requested operation."
+    },
+    "subset_choices": {
+      "ru": "Для каждого элемента независимо выбираем: включить или не включить. Каждый новый элемент удваивает число подмножеств.",
+      "en": "Each element has two independent choices: include or omit. Every additional element doubles the number of subsets."
+    },
+    "negative_powers": {
+      "ru": "При {variable}→+∞ все отрицательные степени стремятся к нулю; сравниваем оставшиеся старшие члены.",
+      "en": "As {variable}→+∞, all negative powers tend to zero; compare the remaining leading terms."
+    },
+    "vanishing_terms": {
+      "ru": "Члены с положительными степенями и остаток стремятся к нулю; остаётся постоянный член.",
+      "en": "Positive powers and the remainder tend to zero, leaving the constant term."
+    },
+    "nim_strategy": {
+      "ru": "Позиция проигрышная ровно при нулевой ним-сумме. Для выигрышного хода уменьшаем одну кучку так, чтобы новая ним-сумма стала нулевой.",
+      "en": "A position is losing exactly when its nim-sum is zero. A winning move reduces one pile to make the new nim-sum zero."
+    },
+    "nim_zero": {
+      "ru": "Любое уменьшение одной кучки меняет её значение и делает ним-сумму ненулевой; соперник может вернуть нулевую ним-сумму.",
+      "en": "Reducing one pile changes its value and makes the nim-sum nonzero; the opponent can restore a zero nim-sum."
+    },
+    "read_dice": {
+      "ru": "Читаем число точек на каждом кубике слева направо и накапливаем нужную сумму.",
+      "en": "Read the dots on each die from left to right and accumulate the requested sum."
+    },
+    "moment_balance": {
+      "ru": "В равновесии моменты сил относительно опоры равны: F₁d₁=F₂d₂.",
+      "en": "At equilibrium the moments about the pivot balance: F₁d₁=F₂d₂."
+    },
+    "beam_balance": {
+      "ru": "Приравниваем моменты относительно левой опоры: R₂L=W·L/2+P·a. Затем используем равновесие вертикальных сил: R₁+R₂=W+P.",
+      "en": "Balance moments about the left support: R₂L=W·L/2+P·a. Then balance vertical forces: R₁+R₂=W+P."
+    },
+    "incline_no_motion": {
+      "ru": "Тело отпущено из покоя. При sin α≤μcos α сила трения удерживает его: скольжение не начинается. Скорость внизу не достигается; по условию записываем 0. Формулу v=√(2aL) здесь не применяем.",
+      "en": "The body is released from rest. When sin α≤μcos α, friction holds it and sliding does not start. The bottom is not reached; report 0 by the stated convention. The formula v=√(2aL) does not apply here."
+    },
+    "mixing_balance": {
+      "ru": "В изолированной системе вода имеет одинаковую теплоёмкость: m₁c(T_f−T₁)+m₂c(T_f−T₂)=0. Используем абсолютные температуры и c=4186 Дж/(кг·К).",
+      "en": "In an isolated system the water has the same specific heat: m₁c(T_f−T₁)+m₂c(T_f−T₂)=0. Use absolute temperatures and c=4186 J/(kg·K)."
+    },
+    "hanoi_strategy": {
+      "ru": "Чтобы перенести n дисков, переносим n−1 на вспомогательный стержень, затем самый большой на целевой и n−1 поверх него. Больший диск нельзя класть на меньший. В списках нижний диск записан первым.",
+      "en": "To transfer n disks, move n−1 to the auxiliary peg, then the largest to the target, then n−1 onto it. A larger disk cannot rest on a smaller one. Lists show the bottom disk first."
+    },
+    "hanoi_move_state": {
+      "ru": "Переносим диск {disk}: {source}→{target}. Состояние стержней: {stacks}.",
+      "en": "Move disk {disk}: {source}→{target}. Peg stacks: {stacks}."
+    },
+    "prime_sequence": {
+      "ru": "pₙ (простые числа по возрастанию)",
+      "en": "pₙ (prime numbers in increasing order)"
+    },
+    "prime_trial": {
+      "ru": "{value}: среди делителей {divisors} до √{value} нет делителя без остатка; число простое.",
+      "en": "{value}: none of the trial divisors {divisors} up to √{value} divides it; the number is prime."
+    }
+  }
+}

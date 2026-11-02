@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.math.logic import _logic_utils as U
 from re_rl.tasks.math.logic.misc_logic_shared.base import _MiscBase, _letters_only
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CipherDecodeTask(_MiscBase):
     TASK_TYPE = "cipher_decode"
     TASK_TYPES = ["caesar", "substitution"]
@@ -53,6 +56,14 @@ class CipherDecodeTask(_MiscBase):
         table = ", ".join(f"{p}→{self.key[p]}" for p in self.alphabet)
         return ((texts.t('s0', language, table=table, cipher=self.cipher)))
 
+    def _recompute_execution(self):
+        if self.subtype == 'caesar':
+            self.plain = ''.join(chr((ord(ch) - 97 - self.shift) % 26 + 97) for ch in self.cipher)
+        else:
+            self.inv = {cipher: plain for plain, cipher in self.key.items()}
+            self.plain = ''.join(self.inv[ch] for ch in self.cipher)
+
+    @recorded_solver(('cipher', 'key', 'shift', 'subtype'), derived=('final_answer', 'inv', 'plain'), prepare='_recompute_execution')
     def solve(self):
         self.solution_steps = [
             ((texts.t('s2', self.language))),
@@ -61,6 +72,5 @@ class CipherDecodeTask(_MiscBase):
         self.final_answer = self.plain
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return 1.0 if self.plain in _letters_only(prediction) else 0.0

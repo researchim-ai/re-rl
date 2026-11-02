@@ -17,6 +17,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RelativisticEnergyTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Релятивистская кинетическая/полная энергия и связь E–p."""
 
@@ -60,6 +63,7 @@ class RelativisticEnergyTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(m=fmt(self.m), p=fmt(self.p))
         return p.format(m=fmt(self.m), beta=self.beta)
 
+    @recorded_solver(('beta', 'c', 'm', 'p', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["relativistic_energy"]["steps"]

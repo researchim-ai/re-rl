@@ -70,11 +70,9 @@ class PermComposeTask(BaseMathTask):
             perm = list(range(1, self.m + 1))
             random.shuffle(perm)
             self.perms.append(perm)
-        self.images, self.signs, self.inversions = compose_perms(self.perms)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.m)
-        self.image = self.images[-1][self.k - 1]
-        self.sign = self.signs[-1]
-        self.answer = self.image if self.task_type == "image" else self.sign
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -85,6 +83,22 @@ class PermComposeTask(BaseMathTask):
         return texts.t(key, language, n=self.n, m=self.m, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.images, self.signs, self.inversions = compose_perms(self.perms)
+
+    def _recompute_stage_2(self):
+        self.image = self.images[-1][self.k - 1]
+        self.sign = self.signs[-1]
+        self.answer = self.image if self.task_type == 'image' else self.sign
+
+    def _solve_before_trace(self):
         steps = []
         for index, (perm, image, sign, inv) in enumerate(
             zip(self.perms, self.images, self.signs, self.inversions), 1
@@ -98,9 +112,11 @@ class PermComposeTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

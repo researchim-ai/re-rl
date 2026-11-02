@@ -50,11 +50,7 @@ class GreedyCoinsTask(BaseMathTask):
         self.augment = augment
         groups = int(p["g"]) + random.randint(0, 2)
         self.amount = 4 * groups + 6
-        self.picks = greedy_picks(self.amount)
-        self.n = len(self.picks)
-        self.optimal = optimal_count(self.amount)
-        self.extra = self.n - self.optimal
-        self.answer = self.n if self.task_type == "count" else self.extra
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -64,6 +60,17 @@ class GreedyCoinsTask(BaseMathTask):
         return texts.t(key, language, amount=self.amount)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.picks = greedy_picks(self.amount)
+        self.n = len(self.picks)
+        self.optimal = optimal_count(self.amount)
+        self.extra = self.n - self.optimal
+        self.answer = self.n if self.task_type == 'count' else self.extra
+
+    def _solve_before_trace(self):
         steps = []
         left = self.amount
         for index, coin in enumerate(self.picks, 1):
@@ -75,9 +82,11 @@ class GreedyCoinsTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -22,6 +22,9 @@ def double_q_target(q1: List[int], q2: List[int], reward: int, gamma: Fraction) 
     return index + 1, reward + gamma * q2[index]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DoubleQTask(BaseMathTask):
     TASK_TYPE = "double_q"
     TASK_TYPES = ["action", "target"]
@@ -65,6 +68,10 @@ class DoubleQTask(BaseMathTask):
             ask = ((texts.t('s4', language)))
         return f"{rule} {data} {ask}"
 
+    def _recompute_execution(self):
+        self.action, self.target = double_q_target(self.q1, self.q2, self.reward, self.gamma)
+
+    @recorded_solver(('q1', 'q2', 'reward', 'gamma', 'task_type'), derived=('action', 'target', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         shown = str(self.action) if self.task_type == "action" else fmt_fraction(self.target)
         step = ((texts.t('s2', self.language, action=self.action, v1=fmt_fraction(self.target))))
@@ -72,8 +79,7 @@ class DoubleQTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "action":
             return U.verify_int(prediction, self.action)
         return verify_fraction(prediction, self.target)

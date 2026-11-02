@@ -26,6 +26,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SequenceTask(BaseMathTask):
     """Задачи на последовательности."""
     
@@ -206,7 +209,7 @@ class SequenceTask(BaseMathTask):
         elif self.task_type == "pattern":
             template = templates.get("pattern", {}).get(self.language, "")
             seq_str = ", ".join(map(str, self.sequence))
-            return template.format(sequence=seq_str)
+            return template.format(sequence=seq_str) + ' ' + texts.t('pattern_catalog', self.language)
         
         elif self.task_type == "series_sum":
             template = templates.get("series_sum", {}).get(self.language, "")
@@ -218,6 +221,28 @@ class SequenceTask(BaseMathTask):
         
         return ""
     
+    def _recompute_execution(self):
+        if self.task_type == 'pattern':
+            candidates = []
+            for name, function, description in self.PATTERNS:
+                values = self._get_primes(len(self.sequence)+1) if name == 'primes' else [function(i) for i in range(1,len(self.sequence)+2)]
+                if values[:-1] == self.sequence:
+                    candidates.append((name, description, values[-1]))
+            if len(candidates) != 1:
+                raise ValueError('ambiguous_sequence_pattern')
+            self.pattern_name, self.pattern_desc, self.next_term = candidates[0]
+        elif self.task_type == 'recurrence':
+            formula = self.recurrence_formula
+            if formula == '2*a_{n-1}':
+                self.recurrence_func = lambda seq,n: 2*seq[n-1]
+            elif formula == 'a_{n-1} + n':
+                self.recurrence_func = lambda seq,n: seq[n-1]+n
+            elif formula == 'a_{n-1} + a_{n-2}':
+                self.recurrence_func = lambda seq,n: seq[n-1]+seq[n-2] if n>1 else seq[0]
+            else:
+                self.recurrence_func = lambda seq,n: 3*seq[n-1]-2
+
+    @recorded_solver(('a1', 'd', 'n', 'r', 'target', 'sequence', 'recurrence_formula', 'series_type', 'task_type'), derived=('final_answer', 'next_term', 'recurrence_func', 'pattern_name', 'pattern_desc'), prepare='_recompute_execution')
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

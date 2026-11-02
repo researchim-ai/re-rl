@@ -42,8 +42,10 @@ class RootsOfUnityTask(BaseMathTask):
         rmax: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.n = int(n if n is not None else preset.get("n", 4))
-        self.rmax = int(rmax if rmax is not None else preset.get("rmax", 4))
+        self.n = n if n is not None else preset.get("n",4)
+        if isinstance(self.n,bool) or not isinstance(self.n,int) or not 1<=self.n<=64:raise ValueError("invalid_root_count")
+        self.rmax = rmax if rmax is not None else preset.get("rmax",4)
+        if isinstance(self.rmax,bool) or not isinstance(self.rmax,int) or not 1<=self.rmax<=10**12:raise ValueError("invalid_radius_limit")
         self.augment = augment
 
         self._build()
@@ -104,6 +106,17 @@ class RootsOfUnityTask(BaseMathTask):
         return complex(real, imag)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES[texts.t('s1', self.language)]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = "; ".join(self._fmt(z) for z in self._roots)
@@ -112,29 +125,9 @@ class RootsOfUnityTask(BaseMathTask):
         )
         self.final_answer = result
 
-    def verify(self, prediction: str) -> float:
-        from re_rl.tasks.math._verify_utils import extract_answer_text
-
-        if self.final_answer is None:
-            self.solve()
-        text = extract_answer_text(prediction)
-        tokens = re.split(r"[;,]", text)
-        pred = [self._parse_complex(t) for t in tokens]
-        pred = [z for z in pred if z is not None]
-        if len(pred) != self.n:
-            return 0.0
-        remaining = list(self._roots)
-        tol = 1e-2
-        for z in pred:
-            match_idx = None
-            for i, r in enumerate(remaining):
-                if abs(z - r) <= tol:
-                    match_idx = i
-                    break
-            if match_idx is None:
-                return 0.0
-            remaining.pop(match_idx)
-        return 1.0 if not remaining else 0.0
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(

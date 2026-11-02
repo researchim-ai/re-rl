@@ -40,11 +40,9 @@ class KnaveNextTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.first = random.randint(0, 1)
         self.claims = [random.randint(0, 1) for _ in range(self.n - 1)]
-        self.kinds = knave_trace(self.first, self.claims)
-        self.knights = sum(self.kinds)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.kind = self.kinds[self.k - 1]
-        self.answer = self.knights if self.task_type == "knights" else self.kind
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -55,6 +53,22 @@ class KnaveNextTask(BaseMathTask):
         return texts.t(key, language, n=self.n, first=self.first, claims=claims, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.kinds = knave_trace(self.first, self.claims)
+        self.knights = sum(self.kinds)
+
+    def _recompute_stage_2(self):
+        self.kind = self.kinds[self.k - 1]
+        self.answer = self.knights if self.task_type == 'knights' else self.kind
+
+    def _solve_before_trace(self):
         steps = [texts.t("s2", self.language, i=1, kind=self.kinds[0], knights=self.kinds[0])]
         knights = self.kinds[0]
         for index, (claim, kind) in enumerate(zip(self.claims, self.kinds[1:]), 2):
@@ -68,9 +82,11 @@ class KnaveNextTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

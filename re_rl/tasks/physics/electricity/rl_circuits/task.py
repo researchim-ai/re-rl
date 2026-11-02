@@ -16,6 +16,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RLCircuitsTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """RL-цепь: τ, установившийся ток, i(t)."""
 
@@ -55,6 +58,7 @@ class RLCircuitsTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(R=self.R, L=self.L, E=self.E)
         return p.format(E=self.E, R=self.R, L=self.L, t=fmt(self.t))
 
+    @recorded_solver(('E', 'L', 'R', 't', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["rl_circuits"]["steps"]

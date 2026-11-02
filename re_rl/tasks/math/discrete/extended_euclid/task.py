@@ -14,10 +14,12 @@ from re_rl.tasks.math.logic import _logic_utils as U
 
 
 def pair_with_steps(steps: int, scale: int, quot_max: int) -> Tuple[int, int]:
+    if type(steps) is not int or steps < 1 or type(scale) is not int or scale < 1 or type(quot_max) is not int or quot_max < (2 if steps > 1 else 1):
+        raise ValueError('invalid_euclidean_chain_parameters')
     remainder = scale
     previous = 0
-    for _ in range(steps):
-        quotient = random.randint(1, quot_max)
+    for index in range(steps):
+        quotient = random.randint(2 if index == 0 and steps > 1 else 1, quot_max)
         earlier = quotient * remainder + previous
         previous, remainder = remainder, earlier
     return remainder, previous
@@ -58,8 +60,7 @@ class ExtendedEuclidTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         scale = random.randint(1, int(p["g"]))
         self.a, self.b = pair_with_steps(self.n, scale, int(p["q"]))
-        self.gcd, self.x, self.y, self.trace = extended_euclid(self.a, self.b)
-        self.answer = self.x if self.task_type == "x" else self.y
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -69,6 +70,14 @@ class ExtendedEuclidTask(BaseMathTask):
         return texts.t(key, language, a=self.a, b=self.b)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.gcd, self.x, self.y, self.trace = extended_euclid(self.a, self.b)
+        self.answer = self.x if self.task_type == 'x' else self.y
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=i, a=a, b=b, q=q, r=r)
             for i, (a, b, q, r) in enumerate(self.trace, 1)
@@ -79,9 +88,11 @@ class ExtendedEuclidTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

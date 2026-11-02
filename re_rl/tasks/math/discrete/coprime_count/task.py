@@ -55,10 +55,7 @@ class CoprimeCountTask(BaseMathTask):
         self.n = max(1, int(p["n"]))
         self.limit = max(1, int(p["limit"]))
         self.primes = sorted(random.sample(PRIMES, self.n))
-        self.rows = inclusion_rows(self.limit, self.primes)
-        self.free = self.rows[-1][3]
-        self.hit = self.limit - self.free
-        self.answer = self.free if self.task_type == "free" else self.hit
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -69,6 +66,16 @@ class CoprimeCountTask(BaseMathTask):
         return texts.t(key, language, limit=self.limit, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.rows = inclusion_rows(self.limit, self.primes)
+        self.free = self.rows[-1][3]
+        self.hit = self.limit - self.free
+        self.answer = self.free if self.task_type == 'free' else self.hit
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, bits=bits, prod=prod, term=term, free=free)
             for index, (bits, prod, term, free) in enumerate(self.rows, 1)
@@ -78,9 +85,11 @@ class CoprimeCountTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

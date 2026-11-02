@@ -16,6 +16,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RadiationPressureTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Давление света и импульс фотона."""
 
@@ -51,6 +54,7 @@ class RadiationPressureTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(lam=fmt(self.lam))
         return p.format(I=fmt(self.I))
 
+    @recorded_solver(('I', 'c', 'h', 'lam', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["radiation_pressure"]["steps"]

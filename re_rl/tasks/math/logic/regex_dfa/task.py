@@ -63,6 +63,9 @@ LANGUAGE_TEMPLATES: List[Dict[str, Any]] = [
 ]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RegexDFATask(BaseMathTask):
     """Принадлежит ли строка регулярному языку над {a, b} (ответ YES/NO)."""
 
@@ -130,7 +133,14 @@ class RegexDFATask(BaseMathTask):
         s = self._template["sample"](rng, self.max_len)
         return s[: self.max_len]
 
+    def _recompute_execution(self):
+        self._matches = re.fullmatch(self._pattern, self._string) is not None
+
+    @recorded_solver(('_pattern', '_string'), derived=('_matches', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["regex_dfa"]
         answer = "YES" if self._matches else "NO"
         self.solution_steps.append(
@@ -145,8 +155,7 @@ class RegexDFATask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.rewards import extract_reasoning_and_answer
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         _, answer = extract_reasoning_and_answer(prediction)
         text = (answer or prediction).strip().lower().strip(".!? ")
         yes = {"yes", texts.t('s16', self.language), "true", "y", "1", texts.t('s17', self.language), "belongs"}

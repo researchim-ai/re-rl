@@ -8,6 +8,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import Dict, Any, Optional, ClassVar
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class LogarithmicTask(BaseMathTask):
     """Класс для генерации и решения логарифмических уравнений вида a*log(b*x) + c = d"""
     
@@ -72,7 +75,11 @@ class LogarithmicTask(BaseMathTask):
         else:
             return f"{a}*log({b}*x) + {c} = {d}"
         
+    @recorded_solver(('a', 'b', 'c', 'd'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         is_latex = self._output_format == "latex"
         step_tmpl = PROMPT_TEMPLATES["default"]["step"][self.language]
         

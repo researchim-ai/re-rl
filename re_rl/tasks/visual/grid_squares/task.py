@@ -41,11 +41,9 @@ class GridSquaresTask(VisualTaskMixin, BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.rows = self.n
         self.cols = self.n + random.randint(0, 2)
-        self.counts = square_counts(self.rows, self.cols)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.total = sum(self.counts)
-        self.at_k = self.counts[self.k - 1]
-        self.answer = self.total if self.task_type == "all" else self.at_k
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -69,6 +67,22 @@ class GridSquaresTask(VisualTaskMixin, BaseMathTask):
         return image
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.counts = square_counts(self.rows, self.cols)
+
+    def _recompute_stage_2(self):
+        self.total = sum(self.counts)
+        self.at_k = self.counts[self.k - 1]
+        self.answer = self.total if self.task_type == 'all' else self.at_k
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, k=index, count=count)
             for index, count in enumerate(self.counts, 1)
@@ -79,9 +93,11 @@ class GridSquaresTask(VisualTaskMixin, BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, task_type: str = None, language="ru", detail_level=3, difficulty=5,

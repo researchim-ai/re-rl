@@ -22,6 +22,9 @@ def replay_parts(priorities: List[int], index: int) -> Tuple[Fraction, int]:
     return Fraction(priorities[index], total), chosen
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PriorityReplayTask(BaseMathTask):
     TASK_TYPE = "priority_replay"
     TASK_TYPES = ["probability", "argmax"]
@@ -60,6 +63,11 @@ class PriorityReplayTask(BaseMathTask):
             ask = (((texts.t('s3', language))))
         return f"{rule} {ask}"
 
+    def _recompute_execution(self):
+        self.probability, self.argmax = replay_parts(self.priorities, self.index)
+        self.answer = self.probability if self.task_type == 'probability' else Fraction(self.argmax)
+
+    @recorded_solver(('priorities', 'index', 'task_type'), derived=('probability', 'argmax', 'answer', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         shown = str(self.argmax) if self.task_type == "argmax" else fmt_fraction(self.probability)
         step = ((texts.t('s1', self.language, v0=self.index + 1, v1=fmt_fraction(self.probability), argmax=self.argmax)))
@@ -67,8 +75,7 @@ class PriorityReplayTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "argmax":
             return U.verify_int(prediction, self.argmax)
         return verify_fraction(prediction, self.probability)

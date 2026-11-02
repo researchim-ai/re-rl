@@ -50,9 +50,7 @@ class BeamLoadTask(BaseMathTask):
             (random.randint(1, 4), random.randint(-3, 3))
             for _ in range(self.n)
         ]
-        self.trace = beam_trace(self.loads, self.limit)
-        self.moment, self.tip = self.trace[-1]
-        self.answer = self.moment if self.task_type == "moment" else self.tip
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -63,6 +61,15 @@ class BeamLoadTask(BaseMathTask):
         return texts.t(key, language, n=self.n, limit=self.limit, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = beam_trace(self.loads, self.limit)
+        self.moment, self.tip = self.trace[-1]
+        self.answer = self.moment if self.task_type == 'moment' else self.tip
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, moment=moment, tip=tip)
             for index, (moment, tip) in enumerate(self.trace, 1)
@@ -72,9 +79,11 @@ class BeamLoadTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

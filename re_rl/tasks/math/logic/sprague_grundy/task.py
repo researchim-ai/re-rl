@@ -19,6 +19,9 @@ def _mex(s):
     return m
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SpragueGrundyTask(BaseMathTask):
     TASK_TYPE = "sprague_grundy"
     TASK_TYPES = ["grundy", "winner_sum", "kayles"]
@@ -89,6 +92,22 @@ class SpragueGrundyTask(BaseMathTask):
         heaps = ", ".join(map(str, self.heaps))
         return ((texts.t('s0', language, moves=moves, heaps=heaps)))
 
+    def _recompute_execution(self):
+        if self.subtype == 'kayles':
+            values = self._kayles_grundy(self.n)
+            self.grundy = values[self.n]
+            self.first_wins = self.grundy != 0
+        elif self.subtype == 'grundy':
+            values = self._grundy_subtraction(self.moves, self.n)
+            self.grundy = values[self.n]
+        else:
+            values = self._grundy_subtraction(self.moves,max(self.heaps))
+            self.xor = 0
+            for heap in self.heaps:
+                self.xor ^= values[heap]
+            self.first_wins = self.xor != 0
+
+    @recorded_solver(('subtype', 'moves', 'n', 'heaps'), derived=('final_answer', 'first_wins', 'grundy', 'xor'), prepare='_recompute_execution')
     def solve(self):
         if self.subtype in ("kayles", "grundy"):
             val = self.grundy
@@ -106,8 +125,7 @@ class SpragueGrundyTask(BaseMathTask):
             self.final_answer = winner
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.subtype in ("kayles", "grundy"):
             return U.verify_int(prediction, int(self.grundy))
         if self.first_wins:

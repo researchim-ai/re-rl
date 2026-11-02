@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class InterferenceTask(BaseMathTask):
     """Задачи на интерференцию света."""
     
@@ -49,6 +52,7 @@ class InterferenceTask(BaseMathTask):
                 d=self.d * 1000, **{"lambda": self.wavelength})  # мкм
         return text
 
+    @recorded_solver(('L', 'd', 'n', 't', 'task_type', 'wavelength'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["interference"]
         steps = []

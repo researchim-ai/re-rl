@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RadioactiveDecayTask(BaseMathTask):
     """Задачи на радиоактивный распад."""
     
@@ -72,6 +75,7 @@ class RadioactiveDecayTask(BaseMathTask):
             text += t["problem"]["decay_constant"][self.language].format(T=f"{self.T} {unit}")
         return text
 
+    @recorded_solver(('A0', 'T', 'percent', 't', 'task_type', 'time_unit'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["radioactive_decay"]
         steps = []

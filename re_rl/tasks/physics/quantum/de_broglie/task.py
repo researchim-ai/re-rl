@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DeBroglieTask(BaseMathTask):
     """Задачи на волны де Бройля."""
     
@@ -56,6 +59,7 @@ class DeBroglieTask(BaseMathTask):
             text += t["problem"]["momentum"][self.language].format(**{"lambda": self.wavelength})
         return text
 
+    @recorded_solver(('E', 'U', 'eV', 'h', 'particle', 'task_type', 'wavelength'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["de_broglie"]
         steps = []

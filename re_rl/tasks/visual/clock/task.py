@@ -19,6 +19,9 @@ from re_rl.tasks.visual._visual_utils import VisualTaskMixin, get_font
 from re_rl.tasks.math.logic import _logic_utils as U
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ClockReadTask(VisualTaskMixin, BaseMathTask):
     TASK_TYPE = "clock_read"
 
@@ -77,6 +80,7 @@ class ClockReadTask(VisualTaskMixin, BaseMathTask):
     def _descr(self, language):
         return ((texts.t('s0', language)))
 
+    @recorded_solver(('hour', 'minute'), derived=('final_answer',))
     def solve(self):
         self.solution_steps = [
             ((texts.t('s1', self.language))),
@@ -84,8 +88,7 @@ class ClockReadTask(VisualTaskMixin, BaseMathTask):
         self.final_answer = self._time_str()
 
     def verify(self, prediction):
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         txt = U.clean(prediction)
         for hh, mm in re.findall(r"(\d{1,2})\s*[:.\-]\s*(\d{1,2})", txt):
             if int(mm) == self.minute and int(hh) % 12 == self.hour % 12:

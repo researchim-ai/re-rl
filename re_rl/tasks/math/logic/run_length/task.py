@@ -52,11 +52,9 @@ class RunLengthTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.symbols = [random.randint(0, 1) for _ in range(self.n)]
-        self.trace, self.full = run_trace(self.symbols)
-        self.runs = self.trace[-1][1]
+        self._recompute_stage_1()
         self.r = random.randint(1, self.runs)
-        self.span = self.full[self.r]
-        self.answer = self.runs if self.task_type == "runs" else self.span
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -67,6 +65,22 @@ class RunLengthTask(BaseMathTask):
         return texts.t(key, language, n=self.n, symbols=symbols, r=self.r)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace, self.full = run_trace(self.symbols)
+        self.runs = self.trace[-1][1]
+
+    def _recompute_stage_2(self):
+        self.span = self.full[self.r]
+        self.answer = self.runs if self.task_type == 'runs' else self.span
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, symbol=symbol, length=length, runs=runs)
             for index, ((length, runs, symbol)) in enumerate(self.trace, 1)
@@ -76,9 +90,11 @@ class RunLengthTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

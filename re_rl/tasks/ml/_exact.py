@@ -21,21 +21,23 @@ def fmt_fraction(value: Fraction) -> str:
 
 
 def parse_fraction(prediction: str) -> Optional[Fraction]:
-    """Последняя дробь ``a/b`` либо последнее число (в том числе десятичное)."""
-    txt = extract_answer_text(prediction).replace("−", "-").replace("—", "-").replace(",", ".")
-    fracs = list(re.finditer(r"(-?\d+)\s*/\s*(-?\d+)", txt))
-    if fracs:
-        num, den = int(fracs[-1].group(1)), int(fracs[-1].group(2))
-        if den == 0:
-            return None
-        return Fraction(num, den)
-    nums = re.findall(r"-?\d+(?:\.\d+)?", txt)
-    if not nums:
+    """Parse a complete exact scalar; contradictory extra numbers are rejected."""
+    from re_rl.tasks.i18n import common_text
+    txt = extract_answer_text(prediction).strip().replace("−", "-").replace(",", ".")
+    for language in ('ru', 'en'):
+        prefix = common_text('inline.answer_prefix', language, augment=False)
+        if txt.casefold().startswith(prefix.casefold()):
+            txt = txt[len(prefix):].strip()
+            break
+    if len(txt)>4096:
         return None
-    token = nums[-1]
-    if "." in token:
-        return Fraction(token)
-    return Fraction(int(token), 1)
+    number = r'[+-]?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]{1,4})?'
+    if re.fullmatch(number, txt) is None and re.fullmatch(r'[+-]?[0-9]+\s*/\s*[+-]?[0-9]+', txt) is None:
+        return None
+    try:
+        return Fraction(re.sub(r'\s+', '', txt))
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return None
 
 
 def verify_fraction(prediction: str, truth: Fraction) -> float:

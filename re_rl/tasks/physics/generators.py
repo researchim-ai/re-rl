@@ -542,10 +542,10 @@ def generate_random_dimensional_analysis_task(task_type: str = None, language: s
     return DimensionalAnalysisTask(task_type=task_type, language=language,
                                    detail_level=detail_level, difficulty=difficulty)
 
-def generate_random_error_propagation_task(task_type: str = None, language: str = "ru",
-                                           detail_level: int = 3, difficulty: int = 5):
-    return ErrorPropagationTask(task_type=task_type, language=language,
-                                detail_level=detail_level, difficulty=difficulty)
+def generate_random_error_propagation_task(task_type=None,language="ru",detail_level=3,difficulty=5,**kwargs):
+    return ErrorPropagationTask.generate_random_task(task_type=task_type,language=language,
+                                                    detail_level=detail_level,difficulty=difficulty,**kwargs)
+
 
 def generate_random_unit_conversion_task(task_type: str = None, language: str = "ru",
                                          detail_level: int = 3, difficulty: int = 5):

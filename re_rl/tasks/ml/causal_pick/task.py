@@ -46,10 +46,7 @@ class CausalPickTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.scores = [random.randint(0, 9) for _ in range(self.n)]
-        self.trace = prefix_choice(self.scores)
-        self.chosen = self.trace[-1][0]
-        self.look = self.trace[-1][2]
-        self.answer = self.chosen if self.task_type == "chosen" else self.look
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -60,6 +57,16 @@ class CausalPickTask(BaseMathTask):
         return texts.t(key, language, n=self.n, scores=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = prefix_choice(self.scores)
+        self.chosen = self.trace[-1][0]
+        self.look = self.trace[-1][2]
+        self.answer = self.chosen if self.task_type == 'chosen' else self.look
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, score=score, chosen=chosen, best=best, look=look)
             for index, (score, (chosen, best, look)) in enumerate(zip(self.scores, self.trace), 1)
@@ -69,9 +76,11 @@ class CausalPickTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

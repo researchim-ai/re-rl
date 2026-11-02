@@ -21,12 +21,16 @@ texts = TaskTexts(__file__)
 
 
 import random
+import sympy as sp
 from typing import List, Dict, Any, Optional, Set, FrozenSet, ClassVar
 from dataclasses import dataclass
 from itertools import product as iter_product
 
 from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
+
+
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class SetLogicTask(BaseMathTask):
@@ -230,6 +234,22 @@ class SetLogicTask(BaseMathTask):
         
         return ""
     
+    def _recompute_execution(self):
+        if self.task_type == 'boolean_simplify':
+            self.law_name = 'truth_table'
+            from re_rl.tasks.boolean_execution import parse_boolean, evaluate_boolean
+            tree = parse_boolean(self.expression)
+            names = sorted({token for token in ('A','B','C') if token in self.expression})
+            minterms = []
+            for values in iter_product((False,True), repeat=len(names)):
+                if evaluate_boolean(tree,dict(zip(names,values))):
+                    minterms.append([int(v) for v in values])
+            expression = sp.SOPform([sp.Symbol(n) for n in names],minterms)
+            self.simplified = str(expression).replace('~','¬').replace('&','∧').replace('|','∨')
+        elif self.task_type == 'venn_problem':
+            self.neither = self.total-self.only_a-self.only_b-self.both
+
+    @recorded_solver(('task_type', 'set_a', 'set_b', 'universal', 'card_a', 'card_b', 'card_intersection', 'n', 'expression', 'num_vars', 'only_a', 'only_b', 'both', 'total'), derived=('simplified', 'neither', 'truth_table', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -356,42 +376,19 @@ class SetLogicTask(BaseMathTask):
         self.final_answer = self.simplified
     
     def _solve_truth_table(self, templates):
-        """Построение таблицы истинности."""
-        if self.num_vars == 2:
-            header = texts.t('s0', self.language)
-            separator = texts.t('s1', self.language)
-            rows = [
-                texts.t('s2', self.language),
-                texts.t('s3', self.language),
-                texts.t('s4', self.language),
-                texts.t('s5', self.language),
-            ]
-            
-            # Вычисляем значения
-            def eval_expr(a, b):
-                if self.expression == "A ∧ B":
-                    return int(a and b)
-                elif self.expression == "A ∨ B":
-                    return int(a or b)
-                elif self.expression == "A → B":
-                    return int((not a) or b)
-                elif self.expression == "A ↔ B":
-                    return int(a == b)
-                elif self.expression == "¬A ∨ B":
-                    return int((not a) or b)
-                return 0
-            
-            values = [eval_expr(False, False), eval_expr(False, True),
-                     eval_expr(True, False), eval_expr(True, True)]
-            
-            table = header + "\n" + separator + "\n"
-            for row, val in zip(rows, values):
-                table += row.format(val) + "\n"
-            
-            self.solution_steps.append(table)
-        
-        self.final_answer = get_template(PROMPT_TEMPLATES["inline"], texts.t('s20', self.language), self.language, augment=False)
-    
+        from re_rl.tasks.boolean_execution import parse_boolean, evaluate_boolean
+        tree = parse_boolean(self.expression)
+        names = sorted({name for name in ('A','B','C','D') if name in self.expression})
+        self.truth_table = []
+        lines = [' | '.join(names + ['F'])]
+        for values in iter_product((False,True), repeat=len(names)):
+            assignment = dict(zip(names, values))
+            result = evaluate_boolean(tree, assignment)
+            self.truth_table.append((list(values), bool(result)))
+            self.solution_steps.append(f'{dict(zip(names, values))}: {self.expression} = {int(bool(result))}')
+            lines.append(' | '.join(str(int(value)) for value in (*values, result)))
+        self.final_answer = '\n'.join(lines)
+
     def _solve_venn_problem(self, templates):
         """Задача на диаграмму Венна."""
         template = templates.get("venn_calculate", {}).get(self.language, "")

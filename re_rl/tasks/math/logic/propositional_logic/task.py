@@ -19,6 +19,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PropositionalLogicTask(BaseMathTask):
     """Проверка формулы на тавтологичность (z3)."""
 
@@ -58,6 +61,7 @@ class PropositionalLogicTask(BaseMathTask):
 
         formula, formula_str = self._build_formula()
         self._formula_str = formula_str
+        self._formula_smt = formula.sexpr()
         self._is_tautology = self._check_tautology(formula)
 
         description = get_template(
@@ -112,7 +116,23 @@ class PropositionalLogicTask(BaseMathTask):
         solver.add(z3.Not(formula))
         return solver.check() == z3.unsat
 
+    def _recompute_execution(self):
+        from itertools import product
+        from re_rl.tasks.boolean_execution import parse_boolean, evaluate_boolean
+        tree = parse_boolean(self._formula_str)
+        self._is_tautology = True
+        for values in product((False,True), repeat=len(self._var_names)):
+            assignment = dict(zip(self._var_names,values))
+            holds = evaluate_boolean(tree,assignment)
+            if not holds:
+                self._is_tautology = False
+                break
+
+    @recorded_solver(('_formula_str', '_var_names'), derived=('_is_tautology', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["propositional_logic"]
         answer = "YES" if self._is_tautology else "NO"
         self.solution_steps.append(get_template(section, "step_negate", self.language, augment=False))
@@ -128,8 +148,7 @@ class PropositionalLogicTask(BaseMathTask):
         """Сравнение вердикта; принимает синонимы да/нет/true/false."""
         from re_rl.rewards import extract_reasoning_and_answer
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
 
         _, answer = extract_reasoning_and_answer(prediction)
         text = (answer or prediction).strip().lower().strip(".!? ")

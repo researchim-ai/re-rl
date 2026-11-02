@@ -76,10 +76,7 @@ class HeatBackTask(BaseMathTask):
             lap = [mid - left, left - 2 * mid + right, mid - right]
             state = [state[index] - lap[index] for index in range(3)]
         self.cells = state
-        self.trace = rod_trace(self.cells, self.n)
-        self.edge = self.trace[-1][2]
-        self.energy = self.trace[-1][3]
-        self.answer = self.edge if self.task_type == "edge" else self.energy
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -92,6 +89,16 @@ class HeatBackTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = rod_trace(self.cells, self.n)
+        self.edge = self.trace[-1][2]
+        self.energy = self.trace[-1][3]
+        self.answer = self.edge if self.task_type == 'edge' else self.energy
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, left=left, mid=mid, right=right, energy=energy)
             for index, (left, mid, right, energy) in enumerate(self.trace, 1)
@@ -101,9 +108,11 @@ class HeatBackTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -45,9 +45,7 @@ class MelodyWalkTask(BaseMathTask):
         self.n = max(3, int(p["n"]))
         self.start = random.randint(48, 72)
         self.intervals = [random.choice(INTERVALS) for _ in range(self.n)]
-        self.pitches, self.peak = walk_melody(self.start, self.intervals)
-        self.final_pitch = self.pitches[-1]
-        self.answer = self.final_pitch if self.task_type == "final" else self.peak
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -58,6 +56,15 @@ class MelodyWalkTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.pitches, self.peak = walk_melody(self.start, self.intervals)
+        self.final_pitch = self.pitches[-1]
+        self.answer = self.final_pitch if self.task_type == 'final' else self.peak
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, interval=f"{interval:+d}", pitch=pitch)
             for index, (interval, pitch) in enumerate(zip(self.intervals, self.pitches), 1)
@@ -68,9 +75,11 @@ class MelodyWalkTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

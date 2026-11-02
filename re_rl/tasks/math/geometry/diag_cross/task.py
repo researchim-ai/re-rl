@@ -41,11 +41,9 @@ class DiagCrossTask(BaseMathTask):
         self.augment = augment
         self.vertices = max(5, int(p["n"]))
         self.n = self.vertices
-        self.quads = diag_quads(self.vertices)
-        self.count = len(self.quads)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.count)
-        self.top = self.quads[self.k - 1][3]
-        self.answer = self.count if self.task_type == "count" else self.top
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -55,6 +53,22 @@ class DiagCrossTask(BaseMathTask):
         return texts.t(key, language, n=self.vertices, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.quads = diag_quads(self.vertices)
+        self.count = len(self.quads)
+
+    def _recompute_stage_2(self):
+        self.top = self.quads[self.k - 1][3]
+        self.answer = self.count if self.task_type == 'count' else self.top
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, a=a, b=b, c=c, d=d)
             for index, (a, b, c, d) in enumerate(self.quads, 1)
@@ -64,9 +78,11 @@ class DiagCrossTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

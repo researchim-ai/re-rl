@@ -47,9 +47,7 @@ class JuryVetoTask(BaseMathTask):
         self.threshold = int(p["t"])
         self.votes = [random.randint(0, 1) for _ in range(self.n)]
         self.veto = random.randint(1, self.n)
-        self.trace, self.convict = jury_trace(self.votes, self.threshold, self.veto)
-        self.yes = self.trace[-1][0]
-        self.answer = self.yes if self.task_type == "yes" else self.convict
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -63,6 +61,15 @@ class JuryVetoTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace, self.convict = jury_trace(self.votes, self.threshold, self.veto)
+        self.yes = self.trace[-1][0]
+        self.answer = self.yes if self.task_type == 'yes' else self.convict
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, vote=vote, yes=yes, blocked=blocked)
             for index, (vote, (yes, blocked)) in enumerate(zip(self.votes, self.trace), 1)
@@ -72,9 +79,11 @@ class JuryVetoTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -11,6 +11,30 @@
     "s2": {
       "ru": "Правило {i}: {left}+{right}->{conclusion}, сработало {ok}, всего срабатываний {fired}.",
       "en": "Rule {i}: {left}+{right}->{conclusion}, fired {ok}, firings so far {fired}."
+    },
+    "initial": {
+      "ru": "Изначально известен только атом 1: {known}.",
+      "en": "Initially only atom 1 is known: {known}."
+    },
+    "apply": {
+      "ru": "Правило {i}: {left} ∧ {right} → {conclusion}. Обе посылки известны, поэтому выводим атом {conclusion}. Известные атомы: {known}. Сработало правил: {fired}.",
+      "en": "Rule {i}: {left} ∧ {right} → {conclusion}. Both premises are known, so derive atom {conclusion}. Known atoms: {known}. Rules fired: {fired}."
+    },
+    "skip": {
+      "ru": "Правило {i}: {left} ∧ {right} → {conclusion}. Неизвестные посылки: {missing}; правило не срабатывает. Известные атомы остаются {known}. Сработало правил: {fired}.",
+      "en": "Rule {i}: {left} ∧ {right} → {conclusion}. Missing premises: {missing}; the rule does not fire. Known atoms remain {known}. Rules fired: {fired}."
+    },
+    "query": {
+      "ru": "После проверки всех правил атом {k}: {status}. Значение ответа: {answer}.",
+      "en": "After checking all rules, atom {k} is {status}. Answer value: {answer}."
+    },
+    "known_status": {
+      "ru": "известен",
+      "en": "known"
+    },
+    "unknown_status": {
+      "ru": "неизвестен",
+      "en": "unknown"
     }
   }
 }

@@ -49,10 +49,7 @@ class HingeLossTask(BaseMathTask):
             (random.randint(-self.c, self.c), random.randint(-self.c, self.c), random.choice([-1, 1]))
             for _ in range(self.m)
         ]
-        self.losses = [hinge_one(self.w1, self.w2, self.b, ex) for ex in self.examples]
-        self.total = sum(self.losses)
-        self.errors = sum(1 for loss in self.losses if loss > 0)
-        self.answer = self.total if self.task_type == "total" else self.errors
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,15 +63,27 @@ class HingeLossTask(BaseMathTask):
         return f"{rule} {weights} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.losses = [hinge_one(self.w1, self.w2, self.b, ex) for ex in self.examples]
+        self.total = sum(self.losses)
+        self.errors = sum((1 for loss in self.losses if loss > 0))
+        self.answer = self.total if self.task_type == 'total' else self.errors
+
+    def _solve_before_trace(self):
         shown = ", ".join(str(v) for v in self.losses)
         step = ((texts.t('s4', self.language, shown=shown, total=self.total, errors=self.errors)))
         self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.answer)))]
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

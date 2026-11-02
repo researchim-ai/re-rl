@@ -54,10 +54,7 @@ class CasCellTask(BaseMathTask):
             self.attempts.append((expect, new))
             if expect == version:
                 version += 1
-        self.trace = cas_trace(self.attempts)
-        self.final_value = self.trace[-1][0]
-        self.writes = self.trace[-1][2]
-        self.answer = self.writes if self.task_type == "writes" else self.final_value
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +65,16 @@ class CasCellTask(BaseMathTask):
         return texts.t(key, language, n=self.n, attempts=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = cas_trace(self.attempts)
+        self.final_value = self.trace[-1][0]
+        self.writes = self.trace[-1][2]
+        self.answer = self.writes if self.task_type == 'writes' else self.final_value
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, expect=expect, new=new, value=value, version=version, writes=writes)
             for index, ((expect, new), (value, version, writes)) in enumerate(zip(self.attempts, self.trace), 1)
@@ -77,9 +84,11 @@ class CasCellTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -18,10 +18,15 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class TriangleSolvingTask(BaseMathTask):
     """Решение треугольника (числовая проверка)."""
 
     TASK_TYPE = "triangle_solving"
+
+    TASK_TYPES = ['law_cosines', 'hypotenuse_sq', 'right_area']
 
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {
         1: {"side_max": 6}, 2: {"side_max": 8}, 3: {"side_max": 10}, 4: {"side_max": 12},
@@ -83,7 +88,21 @@ class TriangleSolvingTask(BaseMathTask):
             return (texts.t('s3', language, a=self.a, b=self.b))
         return (texts.t('s0', language, a=self.a, b=self.b))
 
+    def _recompute_execution(self):
+        if self.subtype == 'law_cosines':
+            self._val = Fraction(self.a**2 + self.b**2) - 2*self.a*self.b*self._COS[self.theta]
+        elif self.subtype == 'hypotenuse_sq':
+            self._val = Fraction(self.a**2 + self.b**2)
+        else:
+            self._val = Fraction(self.a*self.b, 2)
+        self._ref = [float(self._val)]
+        self._answer_str = str(self._val)
+
+    @recorded_solver(('a', 'b', 'theta', 'subtype'), derived=('_answer_str', '_ref', '_val', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["triangle_solving"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         self.solution_steps.append(
@@ -94,8 +113,7 @@ class TriangleSolvingTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         nums = extract_numbers(extract_answer_text(prediction))
         return 1.0 if numbers_match(nums[-1:], self._ref) else 0.0
 
@@ -104,6 +122,11 @@ class TriangleSolvingTask(BaseMathTask):
         cls, language: str = "ru", detail_level: int = 3, difficulty: int = 5,
         reasoning_mode: bool = False, augment: bool = True, **kwargs,
     ) -> "TriangleSolvingTask":
+        if 'task_type' in kwargs:
+            selected = kwargs.pop('task_type')
+            if 'subtype' in kwargs and kwargs['subtype'] != selected:
+                raise ValueError('conflicting_subtype_aliases')
+            kwargs['subtype'] = selected
         task = cls(
             language=language, detail_level=detail_level, difficulty=difficulty,
             reasoning_mode=reasoning_mode, augment=augment, **kwargs,

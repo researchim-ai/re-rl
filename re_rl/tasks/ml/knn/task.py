@@ -31,6 +31,9 @@ def neighbors(train: List[Point], query: Tuple[int, int], k: int) -> List[int]:
     return order[:k]
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class KNNClassifyTask(BaseMathTask):
     TASK_TYPE = "knn_classify"
     TASK_TYPES = ["label", "nearest"]
@@ -90,6 +93,16 @@ class KNNClassifyTask(BaseMathTask):
             ask = ((texts.t('s2', language, data=data, qx=qx, qy=qy)))
         return f"{rule} {ask}"
 
+    def _recompute_execution(self):
+        self.nn = neighbors(self.train, self.query, self.k)
+        votes = {'A': 0, 'B': 0}
+        for index in self.nn:
+            votes[self.train[index][2]] += 1
+        self.label = 'A' if votes['A'] > votes['B'] else 'B'
+        self.nearest_index = self.nn[0] + 1
+        self.answer = self.label if self.task_type == 'label' else self.nearest_index
+
+    @recorded_solver(('train', 'query', 'k', 'task_type'), derived=('nn', 'label', 'nearest_index', 'answer', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
         steps = []
         bits = []
@@ -110,8 +123,7 @@ class KNNClassifyTask(BaseMathTask):
         self.solution_steps = steps
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "label":
             return U.verify_label(prediction, [self.label])
         return U.verify_int(prediction, int(self.nearest_index))

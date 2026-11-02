@@ -1,1 +1,8 @@
-{}
+{
+  "text": {
+    "finite_maps": {
+      "ru": "Каждый объект — множество {domain}. Списки задают образы его элементов по порядку: {mappings}. Сравните h∘f и k∘g на каждом элементе.",
+      "en": "Every object is the set {domain}. Lists give the images of its elements in order: {mappings}. Compare h∘f and k∘g on every element."
+    }
+  }
+}

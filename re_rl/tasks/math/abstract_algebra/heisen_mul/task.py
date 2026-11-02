@@ -50,10 +50,7 @@ class HeisenMulTask(BaseMathTask):
             tuple(random.randint(0, self.modulus - 1) for _ in range(3))
             for _ in range(self.n)
         ]
-        self.trace = heisen_trace(self.factors, self.modulus)
-        self.cross = self.trace[-1][1]
-        self.side = self.trace[-1][2]
-        self.answer = self.cross if self.task_type == "cross" else self.side
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +63,16 @@ class HeisenMulTask(BaseMathTask):
         return texts.t(key, language, n=self.n, modulus=self.modulus, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = heisen_trace(self.factors, self.modulus)
+        self.cross = self.trace[-1][1]
+        self.side = self.trace[-1][2]
+        self.answer = self.cross if self.task_type == 'cross' else self.side
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, left=left, middle=middle, right=right)
             for index, (left, middle, right) in enumerate(self.trace, 1)
@@ -75,9 +82,11 @@ class HeisenMulTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

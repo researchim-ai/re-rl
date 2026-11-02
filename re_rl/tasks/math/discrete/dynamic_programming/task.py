@@ -16,10 +16,15 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DynamicProgrammingTask(BaseMathTask):
     """Комбинаторные задачи на ДП (число путей / число разменов)."""
 
     TASK_TYPE = "dynamic_programming"
+
+    TASK_TYPES = ['grid_paths', 'coin_change']
 
     DIFFICULTY_PRESETS: ClassVar[Dict[int, Dict[str, Any]]] = {
         1: {"max_dim": 3, "amount": 8, "num_coins": 2, "subtype": "grid_paths"},
@@ -101,7 +106,11 @@ class DynamicProgrammingTask(BaseMathTask):
                 dp[s] += dp[s - coin]
         return dp[amount]
 
+    @recorded_solver(('amount', 'coins', 'cols', 'rows', 'subtype'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["dynamic_programming"]
         if self.subtype == "grid_paths":
             result = self._count_grid_paths(self.rows, self.cols)
@@ -129,6 +138,11 @@ class DynamicProgrammingTask(BaseMathTask):
         augment: bool = True,
         **kwargs,
     ) -> "DynamicProgrammingTask":
+        if 'task_type' in kwargs:
+            selected = kwargs.pop('task_type')
+            if 'subtype' in kwargs and kwargs['subtype'] != selected:
+                raise ValueError('conflicting_subtype_aliases')
+            kwargs['subtype'] = selected
         task = cls(
             language=language,
             detail_level=detail_level,

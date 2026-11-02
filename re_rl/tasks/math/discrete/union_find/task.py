@@ -99,6 +99,14 @@ class UnionFindTask(BaseMathTask):
         return f"{head} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         groups: Dict[int, List[int]] = {}
         for v in range(1, self.n + 1):
             groups.setdefault(self.dsu.find(v), []).append(v)
@@ -115,12 +123,9 @@ class UnionFindTask(BaseMathTask):
         self.solution_steps = [detail, ((texts.common('answer_line', self.language, answer=ans)))]
         self.final_answer = ans
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        if self.task_type == "same":
-            return U.verify_bool(prediction, bool(self.answer))
-        return U.verify_int(prediction, int(self.answer))
+    def verify(self,prediction):
+        from re_rl.tasks.candidate_verification import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

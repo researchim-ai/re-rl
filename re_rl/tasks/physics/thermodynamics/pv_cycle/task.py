@@ -15,6 +15,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PVCycleTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Работа газа = ∮P dV: площадь цикла (net_work) или работа по отрезку (leg_work)."""
 
@@ -86,6 +89,7 @@ class PVCycleTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(points=pts_str)
         return p.format(V1=self.V1, P1=self.P1, V2=self.V2, P2=self.P2)
 
+    @recorded_solver(('P1', 'P2', 'V1', 'V2', 'points', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["pv_cycle"]["steps"]

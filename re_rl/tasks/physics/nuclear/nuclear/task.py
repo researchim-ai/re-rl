@@ -48,6 +48,9 @@ HALF_LIVES = {
 }
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class NuclearTask(BaseMathTask):
     """Генератор задач по ядерной физике."""
     
@@ -142,6 +145,7 @@ class NuclearTask(BaseMathTask):
             return template.format(N0=self.N0, t_half=self.t_half)
         return ""
     
+    @recorded_solver(('A', 'AMU_TO_MEV', 'M_NEUTRON', 'M_PROTON', 'N0', 'N_final', 'Z', 'mass', 't', 't_half', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         templates = PROMPT_TEMPLATES.get("nuclear", {}).get("steps", {})

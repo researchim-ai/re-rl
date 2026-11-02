@@ -23,6 +23,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class FinancialMathTask(BaseMathTask):
     """Генератор задач по финансовой математике."""
     
@@ -58,6 +61,7 @@ class FinancialMathTask(BaseMathTask):
         difficulty: int = 5,
         output_format: OutputFormat = "text",
         reasoning_mode: bool = False,
+        future_value: float = None,
         **kwargs
     ):
         self.task_type = task_type.lower()
@@ -80,6 +84,8 @@ class FinancialMathTask(BaseMathTask):
         self.payment = payment if payment is not None else random.randint(100, 5000)
         self.cash_flows = cash_flows if cash_flows else self._generate_cash_flows()
         
+        if self.task_type == 'present_value':
+            self.future_value = future_value if future_value is not None else round(self.principal*(1+self.rate/100)**self.time, 2)
         self.language = language.lower()  # Fix: set before _create_problem_description
         description = self._create_problem_description()
         super().__init__(description, language, detail_level, output_format)
@@ -109,7 +115,7 @@ class FinancialMathTask(BaseMathTask):
         
         elif self.task_type == "present_value":
             # Вычисляем будущую стоимость для задачи
-            fv = self.principal * (1 + self.rate / 100) ** self.time
+            fv = self.future_value
             template = templates.get("present_value", {}).get(self.language, "")
             return template.format(FV=f"{fv:.2f}", t=self.time, r=self.rate)
         
@@ -133,6 +139,7 @@ class FinancialMathTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver({'default': ('cash_flows', 'compounding', 'payment', 'principal', 'rate', 'task_type', 'time'), 'present_value': ('future_value', 'rate', 'time', 'task_type')}, derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -192,7 +199,7 @@ class FinancialMathTask(BaseMathTask):
     def _solve_present_value(self, templates):
         """Текущая стоимость."""
         r = self.rate / 100
-        fv = self.principal * (1 + r) ** self.time
+        fv = self.future_value
         pv = fv / (1 + r) ** self.time
         
         step = templates.get("pv_formula", {}).get(self.language, "")

@@ -40,11 +40,9 @@ class TreeDepthTask(BaseMathTask):
         self.parents = [0, 0]
         for node in range(2, self.n + 1):
             self.parents.append(random.randint(1, node - 1))
-        self.depths = tree_depths(self.parents)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n)
-        self.depth = self.depths[self.k]
-        self.total = sum(self.depths[1:])
-        self.answer = self.depth if self.task_type == "depth" else self.total
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -55,6 +53,22 @@ class TreeDepthTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.depths = tree_depths(self.parents)
+
+    def _recompute_stage_2(self):
+        self.depth = self.depths[self.k]
+        self.total = sum(self.depths[1:])
+        self.answer = self.depth if self.task_type == 'depth' else self.total
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=node, parent=self.parents[node], depth=self.depths[node])
             for node in range(1, self.n + 1)
@@ -64,9 +78,11 @@ class TreeDepthTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -35,14 +35,7 @@ class PancakeTraceTask(BaseMathTask):
         self.start = list(range(1, self.n + 1))
         random.shuffle(self.start)
         self.flips = [random.randint(1, self.n) for _ in range(self.n)]
-        self.perm = self.start[:]
-        self.states: List[List[int]] = []
-        for width in self.flips:
-            self.perm[:width] = reversed(self.perm[:width])
-            self.states.append(self.perm[:])
-        self.place = self.perm.index(1) + 1
-        self.checksum = _checksum(self.perm)
-        self.answer = self.place if self.task_type == "place" else self.checksum
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -54,6 +47,20 @@ class PancakeTraceTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=start, flips=flips)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.perm = self.start[:]
+        self.states: List[List[int]] = []
+        for width in self.flips:
+            self.perm[:width] = reversed(self.perm[:width])
+            self.states.append(self.perm[:])
+        self.place = self.perm.index(1) + 1
+        self.checksum = _checksum(self.perm)
+        self.answer = self.place if self.task_type == 'place' else self.checksum
+
+    def _solve_before_trace(self):
         steps = []
         for index, (width, state) in enumerate(zip(self.flips, self.states), 1):
             shown = " ".join(str(item) for item in state)
@@ -64,9 +71,11 @@ class PancakeTraceTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

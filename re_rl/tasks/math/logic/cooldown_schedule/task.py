@@ -35,6 +35,21 @@ class CooldownScheduleTask(BaseMathTask):
         self.cooldown = max(1, int(p["c"]))
         kinds = max(1, int(p["k"]))
         self.tasks = [random.randint(1, kinds) for _ in range(self.n)]
+        self._recompute()
+        super().__init__(description=self._descr(language), language=language,
+                         detail_level=detail_level, output_format=output_format,
+                         reasoning_mode=reasoning_mode)
+
+    def _descr(self, language):
+        listing = ", ".join(str(item) for item in self.tasks)
+        key = "s0" if self.task_type == "time" else "s1"
+        return texts.t(key, language, n=self.n, cooldown=self.cooldown, listing=listing)
+
+    def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
         self.trace: List[Dict[str, int]] = []
         clock = 0
         self.idles = 0
@@ -49,19 +64,11 @@ class CooldownScheduleTask(BaseMathTask):
                     clock += idle
             clock += 1
             last[task_id] = clock
-            self.trace.append({"task": task_id, "idle": idle, "slot": clock})
+            self.trace.append({'task': task_id, 'idle': idle, 'slot': clock})
         self.time = clock
-        self.answer = self.time if self.task_type == "time" else self.idles
-        super().__init__(description=self._descr(language), language=language,
-                         detail_level=detail_level, output_format=output_format,
-                         reasoning_mode=reasoning_mode)
+        self.answer = self.time if self.task_type == 'time' else self.idles
 
-    def _descr(self, language):
-        listing = ", ".join(str(item) for item in self.tasks)
-        key = "s0" if self.task_type == "time" else "s1"
-        return texts.t(key, language, n=self.n, cooldown=self.cooldown, listing=listing)
-
-    def solve(self):
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=i, task=item["task"], idle=item["idle"], slot=item["slot"])
             for i, item in enumerate(self.trace, 1)
@@ -72,9 +79,11 @@ class CooldownScheduleTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

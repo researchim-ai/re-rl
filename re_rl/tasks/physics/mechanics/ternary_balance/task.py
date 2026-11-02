@@ -49,10 +49,7 @@ class TernaryBalanceTask(BaseMathTask):
         self.weights = [3 ** index for index in range(self.n)]
         limit = (3 ** self.n - 1) // 2
         self.target = random.randint(1, limit)
-        self.digits = place_weights(self.target, self.n)
-        self.right = sum(weight for weight, digit in zip(self.weights, self.digits) if digit == 1)
-        self.used = sum(1 for digit in self.digits if digit != 0)
-        self.answer = self.right if self.task_type == "right" else self.used
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -63,6 +60,16 @@ class TernaryBalanceTask(BaseMathTask):
         return texts.t(key, language, n=self.n, weights=weights, target=self.target)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.digits = place_weights(self.target, self.n)
+        self.right = sum((weight for weight, digit in zip(self.weights, self.digits) if digit == 1))
+        self.used = sum((1 for digit in self.digits if digit != 0))
+        self.answer = self.right if self.task_type == 'right' else self.used
+
+    def _solve_before_trace(self):
         value = self.target
         steps = []
         for weight, digit in zip(self.weights, self.digits):
@@ -81,9 +88,11 @@ class TernaryBalanceTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

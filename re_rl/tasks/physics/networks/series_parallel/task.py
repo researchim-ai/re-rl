@@ -24,6 +24,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 Node = Tuple
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SeriesParallelNetworkTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Эквивалент последовательно-параллельной сети из N элементов."""
 
@@ -110,6 +113,7 @@ class SeriesParallelNetworkTask(NumericPhysicsVerifyMixin, BaseMathTask):
         p = PROMPT_TEMPLATES[texts.t('s9', language)]["problem"][self.task_type][language]
         return p.format(net=self._render(self.tree))
 
+    @recorded_solver(('task_type', 'tree'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES[texts.t('s8', self.language)]["steps"]

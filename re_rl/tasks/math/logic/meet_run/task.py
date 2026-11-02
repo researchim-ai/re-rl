@@ -60,10 +60,7 @@ class MeetRunTask(BaseMathTask):
         self.trans_a, self.accept_a = self._machine()
         self.trans_b, self.accept_b = self._machine()
         self.word = [random.randint(0, 1) for _ in range(self.n)]
-        self.trace = meet_trace(self.trans_a, self.accept_a, self.trans_b, self.accept_b, self.word)
-        self.both = self.trace[-1][2]
-        self.at_end = self.trace[-1][3]
-        self.answer = self.both if self.task_type == "both" else self.at_end
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -85,6 +82,16 @@ class MeetRunTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = meet_trace(self.trans_a, self.accept_a, self.trans_b, self.accept_b, self.word)
+        self.both = self.trace[-1][2]
+        self.at_end = self.trace[-1][3]
+        self.answer = self.both if self.task_type == 'both' else self.at_end
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, symbol=symbol, first=first, second=second, both=both)
             for index, (symbol, (first, second, both, _flag)) in enumerate(zip(self.word, self.trace), 1)
@@ -94,9 +101,11 @@ class MeetRunTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

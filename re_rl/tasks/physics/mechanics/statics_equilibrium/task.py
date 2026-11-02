@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class StaticsEquilibriumTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Равновесие: рычаг (моменты) и балка на двух опорах."""
 
@@ -56,6 +59,7 @@ class StaticsEquilibriumTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(F1=self.F1, d1=self.d1, d2=self.d2)
         return p.format(L=self.L, W=self.W, P=self.P, a=self.a)
 
+    @recorded_solver(('F1', 'L', 'P', 'W', 'a', 'd1', 'd2', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["statics_equilibrium"]["steps"]

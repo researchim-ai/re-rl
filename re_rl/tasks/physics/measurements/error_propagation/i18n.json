@@ -15,6 +15,22 @@
     "s3": {
       "ru": "r = {x} ± {dx} м",
       "en": "r = {x} ± {dx} m"
+    },
+    "problem_sum_difference": {
+      "ru": "Безразмерные A={A} ± {dA}, B={B} ± {dB}; корреляция rho={rho}. Функция y=A {sign} B. Входные ±u задают стандартные неопределённости (не жёсткие границы). Используйте линеаризацию первого порядка u_y² = JΣJᵀ; для нелинейных функций это приближение при малых неопределённостях, не точная дисперсия исходной функции. Найдите nominal=f(средних) и u в формате nominal=число; u=число, не менее 10 значащих цифр; точный ноль — 0.",
+      "en": "Dimensionless A={A} ± {dA}, B={B} ± {dB}; correlation rho={rho}. Function y=A {sign} B. The input ±u denotes standard uncertainty, not hard bounds. Use first-order linearization u_y² = JΣJᵀ; for nonlinear functions this is a small-uncertainty approximation, not the exact variance of the original function. Find nominal=f(means) and u, formatted nominal=number; u=number with at least 10 significant digits; write exact zero as 0."
+    },
+    "problem_product": {
+      "ru": "Безразмерные A={A} ± {dA}, B={B} ± {dB}; корреляция rho={rho}. Функция y=A·B. Если nominal≠0, добавьте ; relative=u/|nominal| (доля, не проценты). Если nominal=0, относительная неопределённость не определена: выдайте только nominal и u. Входные ±u задают стандартные неопределённости (не жёсткие границы). Используйте линеаризацию первого порядка u_y² = JΣJᵀ; для нелинейных функций это приближение при малых неопределённостях, не точная дисперсия исходной функции. Найдите nominal=f(средних) и u в формате nominal=число; u=число, не менее 10 значащих цифр; точный ноль — 0.",
+      "en": "Dimensionless A={A} ± {dA}, B={B} ± {dB}; correlation rho={rho}. Function y=A·B. If nominal≠0, append ; relative=u/|nominal| (a fraction, not percent). If nominal=0, relative uncertainty is undefined: return only nominal and u. The input ±u denotes standard uncertainty, not hard bounds. Use first-order linearization u_y² = JΣJᵀ; for nonlinear functions this is a small-uncertainty approximation, not the exact variance of the original function. Find nominal=f(means) and u, formatted nominal=number; u=number with at least 10 significant digits; write exact zero as 0."
+    },
+    "problem_power": {
+      "ru": "Безразмерное x={x} ± {dx}. Функция y=x^{n}, n — точное целое число. Входные ±u задают стандартные неопределённости (не жёсткие границы). Используйте линеаризацию первого порядка u_y² = JΣJᵀ; для нелинейных функций это приближение при малых неопределённостях, не точная дисперсия исходной функции. Найдите nominal=f(средних) и u в формате nominal=число; u=число, не менее 10 значащих цифр; точный ноль — 0.",
+      "en": "Dimensionless x={x} ± {dx}. Function y=x^{n}, where n is an exact integer. The input ±u denotes standard uncertainty, not hard bounds. Use first-order linearization u_y² = JΣJᵀ; for nonlinear functions this is a small-uncertainty approximation, not the exact variance of the original function. Find nominal=f(means) and u, formatted nominal=number; u=number with at least 10 significant digits; write exact zero as 0."
+    },
+    "problem_formula": {
+      "ru": "Радиус круга r={x} ± {dx} м. Функция S=πr²; nominal и u выдайте численно в м². Входные ±u задают стандартные неопределённости (не жёсткие границы). Используйте линеаризацию первого порядка u_y² = JΣJᵀ; для нелинейных функций это приближение при малых неопределённостях, не точная дисперсия исходной функции. Найдите nominal=f(средних) и u в формате nominal=число; u=число, не менее 10 значащих цифр; точный ноль — 0.",
+      "en": "Circle radius r={x} ± {dx} m. Function S=πr²; return numerical nominal and u in m². The input ±u denotes standard uncertainty, not hard bounds. Use first-order linearization u_y² = JΣJᵀ; for nonlinear functions this is a small-uncertainty approximation, not the exact variance of the original function. Find nominal=f(means) and u, formatted nominal=number; u=number with at least 10 significant digits; write exact zero as 0."
     }
   },
   "prompt": {

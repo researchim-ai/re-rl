@@ -59,7 +59,20 @@ def evaluate(expression, variables, events):
             result = _FUNCTIONS[node.func.id](*operands)
         else:
             raise ValueError(ast.dump(node))
-        events.append(dict(operation='expression', expression=ast.unparse(node),
+        shown = [str(snapshot(value)) for value in operands]
+        symbols = {ast.Add: '+', ast.Sub: '−', ast.Mult: '×', ast.Div: '/', ast.FloorDiv: '//', ast.Mod: 'mod', ast.Pow: '^', ast.BitXor: '⊕', ast.RShift: '≫', ast.LShift: '≪'}
+        if isinstance(node, ast.BinOp):
+            calculation = f'({shown[0]}) {symbols[type(node.op)]} ({shown[1]})'
+        elif isinstance(node, ast.UnaryOp):
+            calculation = ('−' if isinstance(node.op, ast.USub) else '+') + f'({shown[0]})'
+        else:
+            function = node.func.id
+            if function == 'sum': calculation = ' + '.join(f'({v})' for v in operands[0]) or '0'
+            elif function == 'sqrt': calculation = '√(' + shown[0] + ')'
+            elif function == 'abs': calculation = '|' + shown[0] + '|'
+            elif function == 'len': calculation = '|' + shown[0] + '|'
+            else: calculation = function + '(' + ', '.join(shown) + ')'
+        events.append(dict(operation='expression', expression=ast.unparse(node), calculation=calculation,
                            operands=snapshot(operands), result=snapshot(result)))
         return result
     return visit(ast.parse(expression, mode='eval').body)

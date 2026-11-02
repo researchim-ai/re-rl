@@ -41,6 +41,9 @@ def finite_horizon(rewards: Sequence[Sequence[int]], nexts: Sequence[Sequence[in
     return values, actions
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class FiniteHorizonTask(BaseMathTask):
     TASK_TYPE = "finite_horizon"
     TASK_TYPES = ["value", "action"]
@@ -97,6 +100,7 @@ class FiniteHorizonTask(BaseMathTask):
             ask = ((texts.t('s3', language, v0=self.state + 1)))
         return f"{rule} {ask}"
 
+    @recorded_solver(('task_type', 'n_states', 'n_actions', 'rewards', 'nexts', 'gamma', 'horizon', 'state'), derived=('values', 'actions', 'answer', 'final_answer'))
     def solve(self):
         values = [Fraction(0) for _ in range(self.n_states)]
         actions = [1 for _ in range(self.n_states)]
@@ -121,6 +125,8 @@ class FiniteHorizonTask(BaseMathTask):
                 for state in range(self.n_states)
             )
             steps.append(texts.t("s4", self.language, i=index, row=row))
+        self.values, self.actions = values, actions
+        self.answer = values[self.state] if self.task_type == 'value' else Fraction(actions[self.state])
         shown = str(self.actions[self.state]) if self.task_type == "action" else fmt_fraction(self.values[self.state])
         steps.append(texts.t(
             "s1", self.language, v0=self.state + 1,
@@ -131,8 +137,7 @@ class FiniteHorizonTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "action":
             return U.verify_int(prediction, self.actions[self.state])
         return verify_fraction(prediction, self.values[self.state])

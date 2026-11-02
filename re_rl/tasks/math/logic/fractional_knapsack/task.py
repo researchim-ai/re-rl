@@ -73,13 +73,20 @@ class FractionalKnapsackTask(BaseMathTask):
             full_w = sum(weights[order[i]] for i in range(n_full))
             w_next = weights[order[n_full]]
             self.capacity = full_w + random.randint(1, w_next - 1)
-        self.answer, self.taken = fractional_value(self.items, self.capacity)
+        self._recompute()
 
     def _descr(self, language):
         items = ", ".join(f"({w}, {v})" for w, v in self.items)
         return ((texts.t('s0', language, items=items, capacity=self.capacity)))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.answer, self.taken = fractional_value(self.items, self.capacity)
+
+    def _solve_before_trace(self):
         bits = []
         for take_w, take_v, i in self.taken:
             w, v = self.items[i]
@@ -91,9 +98,11 @@ class FractionalKnapsackTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, int(self.answer))
+        return verify_scalar(prediction,int(self.answer),self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

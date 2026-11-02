@@ -34,22 +34,7 @@ class CorridorKeysTask(BaseMathTask):
             if random.random() < 0.65:
                 self.need[room] = room
                 self.keys_here[random.randrange(self.n)].append(room)
-        held = set()
-        self.farthest = 0
-        self.stopped = False
-        self.trace: List[Dict[str, int]] = []
-        for room in range(self.n):
-            if room and self.need[room] is not None and self.need[room] not in held:
-                self.stopped = True
-                self.trace.append({"room": room, "entered": 0, "held": len(held)})
-                for later in range(room + 1, self.n):
-                    self.trace.append({"room": later, "entered": 0, "held": len(held)})
-                break
-            held.update(self.keys_here[room])
-            self.farthest = room
-            self.trace.append({"room": room, "entered": 1, "held": len(held)})
-        self.keys = len(held)
-        self.answer = self.farthest if self.task_type == "farthest" else self.keys
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -65,6 +50,28 @@ class CorridorKeysTask(BaseMathTask):
         return texts.t(key, language, n=self.n, last=self.n - 1, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        held = set()
+        self.farthest = 0
+        self.stopped = False
+        self.trace: List[Dict[str, int]] = []
+        for room in range(self.n):
+            if room and self.need[room] is not None and (self.need[room] not in held):
+                self.stopped = True
+                self.trace.append({'room': room, 'entered': 0, 'held': len(held)})
+                for later in range(room + 1, self.n):
+                    self.trace.append({'room': later, 'entered': 0, 'held': len(held)})
+                break
+            held.update(self.keys_here[room])
+            self.farthest = room
+            self.trace.append({'room': room, 'entered': 1, 'held': len(held)})
+        self.keys = len(held)
+        self.answer = self.farthest if self.task_type == 'farthest' else self.keys
+
+    def _solve_before_trace(self):
         steps = []
         for item in self.trace:
             state = texts.t("s5" if item["entered"] else "s6", self.language)
@@ -77,9 +84,11 @@ class CorridorKeysTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

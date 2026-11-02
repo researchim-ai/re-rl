@@ -15,6 +15,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SymbolicRegressionTask(BaseMathTask):
     """Угадать многочлен f(x) по таблице значений."""
 
@@ -45,8 +49,8 @@ class SymbolicRegressionTask(BaseMathTask):
         max_coeff: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.degree = int(degree if degree is not None else preset.get("degree", 2))
-        self.max_coeff = int(max_coeff if max_coeff is not None else preset.get("max_coeff", 5))
+        self.degree = integer(degree if degree is not None else preset.get("degree", 2), minimum=0)
+        self.max_coeff = integer(max_coeff if max_coeff is not None else preset.get("max_coeff", 5), minimum=1)
         self.augment = augment
 
         self.x = sp.Symbol("x")
@@ -76,13 +80,27 @@ class SymbolicRegressionTask(BaseMathTask):
             expr = sum(c * self.x ** (self.degree - i) for i, c in enumerate(coeffs))
             expr = sp.expand(expr)
             # Требуем, чтобы функция реально зависела от x.
-            if expr.has(self.x):
+            if self.degree == 0 or expr.has(self.x):
                 return expr
 
     def _format_expr(self, expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        self._poly = sp.Integer(0)
+        for i, (xi, yi) in enumerate(self._points):
+            basis = sp.Integer(yi)
+            for j, (xj, yj) in enumerate(self._points):
+                if i != j:
+                    basis *= (self.x - xj) / (xi - xj)
+            self._poly += basis
+        self._poly = sp.expand(self._poly)
+
+    @recorded_solver(('_points', 'x'), derived=('_poly', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["symbolic_regression"]
         result = self._format_expr(self._poly)
         self.solution_steps.append(get_template(section, "step_fit", self.language, augment=False))
@@ -95,8 +113,7 @@ class SymbolicRegressionTask(BaseMathTask):
         """Совпадение с искомой функцией на точках таблицы и нескольких новых."""
         from re_rl.rewards import extract_reasoning_and_answer
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         _, answer = extract_reasoning_and_answer(prediction)
         text = (answer or prediction).strip()
         # Отбрасываем возможный префикс "f(x) =".

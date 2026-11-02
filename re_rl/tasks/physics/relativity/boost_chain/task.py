@@ -53,11 +53,7 @@ class BoostChainTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.boosts = [random.choice(BOOSTS) for _ in range(self.n)]
-        self.history = add_boosts(self.boosts)
-        self.final_speed = self.history[-1]
-        self.numer = self.final_speed.numerator
-        self.denom = self.final_speed.denominator
-        self.answer = self.numer if self.task_type == "numer" else self.denom
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +64,17 @@ class BoostChainTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.history = add_boosts(self.boosts)
+        self.final_speed = self.history[-1]
+        self.numer = self.final_speed.numerator
+        self.denom = self.final_speed.denominator
+        self.answer = self.numer if self.task_type == 'numer' else self.denom
+
+    def _solve_before_trace(self):
         speed = Fraction(0)
         steps = []
         for index, boost in enumerate(self.boosts, 1):
@@ -83,9 +90,11 @@ class BoostChainTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

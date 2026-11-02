@@ -20,12 +20,14 @@ def test_readme_task_count_matches_registry():
     """Число типов в README должно совпадать с фактическим (защита от рассинхрона)."""
     readme = Path(__file__).resolve().parents[1] / "README.md"
     text = readme.read_text(encoding="utf-8")
-    match = re.search(r"\*\*(\d+)\s+тип\w*\s+задач\*\*", text)
+    match = re.search(r"\*\*([\d\s]+)\s+тип\w*\s+задач\b", text)
     assert match, "В README не найдена строка с количеством типов задач"
-    declared = int(match.group(1))
-    assert declared == len(ALL_TASK_GENERATORS), (
-        f"README заявляет {declared} типов, но ALL_TASK_GENERATORS содержит "
-        f"{len(ALL_TASK_GENERATORS)}. Обновите README."
+    declared = int(re.sub(r'\s+', '', match.group(1)))
+    from re_rl.tasks.visual.generators import ALL_VISUAL_TASK_GENERATORS
+    expected = len(set(ALL_TASK_GENERATORS) | set(ALL_VISUAL_TASK_GENERATORS))
+    assert declared == expected, (
+        f"README заявляет {declared} типов, но объединённый реестр содержит "
+        f"{expected}. Обновите README."
     )
 
 

@@ -15,6 +15,10 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.parameter_validation import integer
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class LeastSquaresTask(BaseMathTask):
     """Найти прямую y=kx+b методом наименьших квадратов (числовая проверка)."""
 
@@ -39,8 +43,8 @@ class LeastSquaresTask(BaseMathTask):
         coord: Optional[int] = None,
     ):
         preset = self._interpolate_difficulty(difficulty)
-        self.n = int(n if n is not None else preset.get("n", 5))
-        self.coord = int(coord if coord is not None else preset.get("coord", 8))
+        self.n = integer(n if n is not None else preset.get("n", 5), minimum=2)
+        self.coord = integer(coord if coord is not None else preset.get("coord", 8), minimum=1)
         self.augment = augment
 
         self._build()
@@ -69,7 +73,20 @@ class LeastSquaresTask(BaseMathTask):
     def _points_str(self) -> str:
         return ", ".join(f"({x}, {y})" for x, y in self._points)
 
+    def _recompute_execution(self):
+        n = len(self._points)
+        sx = sum(x for x,y in self._points)
+        sy = sum(y for x,y in self._points)
+        sxx = sum(x*x for x,y in self._points)
+        sxy = sum(x*y for x,y in self._points)
+        self._k = Fraction(n*sxy - sx*sy, n*sxx - sx*sx)
+        self._b = Fraction(sy, n) - self._k * Fraction(sx, n)
+
+    @recorded_solver(('_points',), derived=('_b', '_k', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["least_squares"]
         self.solution_steps.append(get_template(section, "step_setup", self.language, augment=False))
         result = f"k = {self._k}, b = {self._b}"
@@ -82,8 +99,7 @@ class LeastSquaresTask(BaseMathTask):
         import re
         from re_rl.tasks.math._verify_utils import extract_answer_text, extract_numbers, numbers_match
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         text = extract_answer_text(prediction)
         # Убираем метки, оставляя только числовые значения k и b.
         text = re.sub(texts.literal('literals.s0'), " ", text, flags=re.IGNORECASE)

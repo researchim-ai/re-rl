@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class WheatstoneBridgeTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Rx = R2·R3/R1; U_out = U·(R2/(R1+R2) − R4/(R3+R4))."""
 
@@ -54,6 +57,7 @@ class WheatstoneBridgeTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(R1=self.R1, R2=self.R2, R3=self.R3)
         return p.format(U=self.U, R1=self.R1, R2=self.R2, R3=self.R3, R4=self.R4)
 
+    @recorded_solver(('R1', 'R2', 'R3', 'R4', 'U', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["wheatstone_bridge"]["steps"]

@@ -99,6 +99,14 @@ class ClockRowTask(VisualTaskMixin, BaseMathTask):
         draw.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(20, 20, 20))
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        from re_rl.tasks.candidate_recomputations import recompute
+        recompute(self)
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, hour=hour, minute=minute)
             for index, (hour, minute) in enumerate(self.clocks, 1)
@@ -111,9 +119,11 @@ class ClockRowTask(VisualTaskMixin, BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, task_type: str = None, language="ru", detail_level=3, difficulty=5,

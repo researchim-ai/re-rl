@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class RCCircuitsTask(BaseMathTask):
     """
     Задачи на RC-цепи (заряд/разряд конденсатора).
@@ -107,7 +110,9 @@ class RCCircuitsTask(BaseMathTask):
         
         return problem_text
 
+    @recorded_solver(('C', 'E', 'Q0', 'R', 't', 'task_type'), derived=('_answer_numbers', 'final_answer', 'tau'))
     def solve(self):
+        self.tau = self.R * self.C * 1e-3
         templates = PROMPT_TEMPLATES["rc_circuits"]
         steps = []
         

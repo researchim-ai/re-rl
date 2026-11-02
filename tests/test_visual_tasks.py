@@ -71,7 +71,12 @@ def test_picture_chains():
     assert high.n > low.n
     assert low.answer == sum(low.heights)
     assert high.column == high.heights[high.k - 1]
-    assert len(high.solution_steps) >= high.n
+    # Looking up one depicted column need not take one algorithm step per column.
+    # Verify the actual input and computed state instead of padded explanations.
+    assert high.computation_inputs['heights'] == high.heights
+    assert high.computation_inputs['k'] == high.k
+    assert any(event.get('changes',{}).get('self.column') == high.column
+               for event in high.algorithm_trace)
     assert high.render_image().size[0] > low.render_image().size[0]
 
     random.seed(3)

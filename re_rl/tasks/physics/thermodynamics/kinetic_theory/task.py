@@ -17,6 +17,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class KineticTheoryTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """МКТ: v_rms, средняя энергия, внутренняя энергия."""
 
@@ -67,6 +70,7 @@ class KineticTheoryTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(T=self.T)
         return p.format(n=self.n, T=self.T)
 
+    @recorded_solver(('M', 'R', 'T', 'k_B', 'n', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["kinetic_theory"]["steps"]

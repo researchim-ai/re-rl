@@ -15,12 +15,12 @@
   "prompt": {
     "problem": {
       "ru": [
-        "Найдите площадь фигуры, ограниченной кривыми y = {f} и y = {g} на отрезке [{a}, {b}].",
-        "Вычислите площадь области между графиками y = {f} и y = {g} при x ∈ [{a}, {b}]."
+        "Найдите площадь фигуры, ограниченной кривыми y = {f} и y = {g} на отрезке [{a}, {b}]. Учтите все пересечения кривых. Ответ — точная дробь или число не менее чем с 10 значащими цифрами; точный ноль — 0.",
+        "Вычислите площадь области между графиками y = {f} и y = {g} при x ∈ [{a}, {b}]. Учтите все пересечения кривых. Ответ — точная дробь или число не менее чем с 10 значащими цифрами; точный ноль — 0."
       ],
       "en": [
-        "Find the area of the region bounded by y = {f} and y = {g} on [{a}, {b}].",
-        "Compute the area between the curves y = {f} and y = {g} for x ∈ [{a}, {b}]."
+        "Find the area of the region bounded by y = {f} and y = {g} on [{a}, {b}]. Account for all curve intersections. Give an exact fraction or a number with at least 10 significant digits; write exact zero as 0.",
+        "Compute the area between the curves y = {f} and y = {g} for x ∈ [{a}, {b}]. Account for all curve intersections. Give an exact fraction or a number with at least 10 significant digits; write exact zero as 0."
       ]
     },
     "step_setup": {

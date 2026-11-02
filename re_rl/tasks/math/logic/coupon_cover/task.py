@@ -46,9 +46,7 @@ class CouponCoverTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.kinds = max(1, int(p["k"]))
         self.items = [random.randint(1, self.kinds) for _ in range(self.n)]
-        self.trace = coupon_trace(self.items, self.kinds)
-        _, self.cover, self.extra = self.trace[-1]
-        self.answer = self.cover if self.task_type == "cover" else self.extra
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -59,6 +57,15 @@ class CouponCoverTask(BaseMathTask):
         return texts.t(key, language, n=self.n, kinds=self.kinds, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = coupon_trace(self.items, self.kinds)
+        _, self.cover, self.extra = self.trace[-1]
+        self.answer = self.cover if self.task_type == 'cover' else self.extra
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, item=item, seen=seen, cover=cover, extra=extra)
             for index, (item, (seen, cover, extra)) in enumerate(zip(self.items, self.trace), 1)
@@ -68,9 +75,11 @@ class CouponCoverTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

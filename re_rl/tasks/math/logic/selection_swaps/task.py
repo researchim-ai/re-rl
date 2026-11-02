@@ -48,10 +48,9 @@ class SelectionSwapsTask(BaseMathTask):
         self.augment = augment
         self.n = max(3, int(p["n"]))
         self.values = [random.randint(1, self.n) for _ in range(self.n)]
-        self.swaps, self.picks = selection_trace(self.values)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.n - 1)
-        self.pick = self.picks[self.k - 1]
-        self.answer = self.swaps if self.task_type == "swaps" else self.pick
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -62,6 +61,21 @@ class SelectionSwapsTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.swaps, self.picks = selection_trace(self.values)
+
+    def _recompute_stage_2(self):
+        self.pick = self.picks[self.k - 1]
+        self.answer = self.swaps if self.task_type == 'swaps' else self.pick
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, pick=pick)
             for index, pick in enumerate(self.picks, 1)
@@ -72,9 +86,11 @@ class SelectionSwapsTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

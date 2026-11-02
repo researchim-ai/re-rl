@@ -71,11 +71,9 @@ class ScopeLookupTask(BaseMathTask):
                 depth -= 1
             else:
                 self.commands.append(("set", random.randint(1, 3), random.randint(1, 9)))
-        self.trace = scope_trace(self.commands)
+        self._recompute_stage_1()
         self.k = random.randint(1, 3)
-        self.depth = self.trace[-1][0]
-        self.value = self.trace[-1][self.k]
-        self.answer = self.value if self.task_type == "value" else self.depth
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -94,6 +92,22 @@ class ScopeLookupTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = scope_trace(self.commands)
+
+    def _recompute_stage_2(self):
+        self.depth = self.trace[-1][0]
+        self.value = self.trace[-1][self.k]
+        self.answer = self.value if self.task_type == 'value' else self.depth
+
+    def _solve_before_trace(self):
         steps = []
         for index, (command, row) in enumerate(zip(self.commands, self.trace), 1):
             steps.append(texts.t(
@@ -105,9 +119,11 @@ class ScopeLookupTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -54,10 +54,7 @@ class NilIndexTask(BaseMathTask):
         rank = random.randint(1, min(3, self.n - 1))
         self.base = prime ** rank
         self.modulus = prime ** self.n
-        self.trace = nil_power(self.base, self.modulus, self.n)
-        self.index = self.trace[-1][1]
-        self.last = self.trace[-1][2]
-        self.answer = self.index if self.task_type == "index" else self.last
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -67,6 +64,16 @@ class NilIndexTask(BaseMathTask):
         return texts.t(key, language, n=self.n, base=self.base, modulus=self.modulus)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = nil_power(self.base, self.modulus, self.n)
+        self.index = self.trace[-1][1]
+        self.last = self.trace[-1][2]
+        self.answer = self.index if self.task_type == 'index' else self.last
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, power=power, index=nil_index, last=last)
             for index, (power, nil_index, last) in enumerate(self.trace, 1)
@@ -76,9 +83,11 @@ class NilIndexTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

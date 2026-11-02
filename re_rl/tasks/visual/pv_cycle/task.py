@@ -13,6 +13,9 @@ from re_rl.tasks.physics.thermodynamics.pv_cycle_task import PVCycleTask
 from re_rl.tasks.visual._visual_utils import VisualTaskMixin, fig_to_image
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PVCycleVisualTask(VisualTaskMixin, PVCycleTask):
     TASK_TYPE = texts.literal('literals.s3')
     TASK_TYPES = ["net_work"]
@@ -41,6 +44,7 @@ class PVCycleVisualTask(VisualTaskMixin, PVCycleTask):
         ax.set_title(texts.t('s7', self.language))
         return fig_to_image(fig)
 
+    @recorded_solver(('points',), derived=('final_answer', '_answer_numbers'))
     def solve(self):
         # Работа по модулю (площадь контура) — не зависит от направления обхода.
         from re_rl.tasks.physics._phys_utils import fmt

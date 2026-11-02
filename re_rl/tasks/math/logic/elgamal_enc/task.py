@@ -53,10 +53,7 @@ class ElgamalEncTask(BaseMathTask):
         self.public = random.randint(1, self.prime - 1)
         self.message = random.randint(1, self.prime - 1)
         self.bits = [1] + [random.randint(0, 1) for _ in range(self.n - 1)]
-        self.trace = elgamal_trace(self.base, self.public, self.message, self.bits, self.prime)
-        self.hint = self.trace[-1][0]
-        self.mask = self.trace[-1][1]
-        self.answer = self.hint if self.task_type == "hint" else self.mask
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -68,6 +65,16 @@ class ElgamalEncTask(BaseMathTask):
                        m=self.message, n=self.n, bits=bits)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = elgamal_trace(self.base, self.public, self.message, self.bits, self.prime)
+        self.hint = self.trace[-1][0]
+        self.mask = self.trace[-1][1]
+        self.answer = self.hint if self.task_type == 'hint' else self.mask
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, bit=bit, hint=hint, mask=mask)
             for index, (bit, (hint, mask)) in enumerate(zip(self.bits, self.trace), 1)
@@ -77,9 +84,11 @@ class ElgamalEncTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -56,10 +56,7 @@ class BoundSignTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.potential = [random.randint(-1, 2) for _ in range(self.WELL)]
         self.energies = sorted(random.sample(range(-4, 12), self.n))
-        self.trace = bound_trace(self.potential, self.energies)
-        self.found = self.trace[-1][1]
-        self.edge = self.trace[-1][0]
-        self.answer = self.found if self.task_type == "found" else self.edge
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -75,6 +72,16 @@ class BoundSignTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = bound_trace(self.potential, self.energies)
+        self.found = self.trace[-1][1]
+        self.edge = self.trace[-1][0]
+        self.answer = self.found if self.task_type == 'found' else self.edge
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, energy=energy, edge=edge, found=found)
             for index, ((edge, found), energy) in enumerate(zip(self.trace, self.energies), 1)
@@ -84,9 +91,11 @@ class BoundSignTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

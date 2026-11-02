@@ -23,6 +23,18 @@
     "s6": {
       "ru": "max_min_interval",
       "en": "max_min_interval"
+    },
+    "no_extrema": {
+      "ru": "Локальных экстремумов нет.",
+      "en": "There are no local extrema."
+    },
+    "lp_infeasible": {
+      "ru": "Допустимых решений нет.",
+      "en": "No feasible solution."
+    },
+    "lp_unbounded": {
+      "ru": "Целевая функция не ограничена сверху.",
+      "en": "The objective is unbounded above."
     }
   },
   "literals": {

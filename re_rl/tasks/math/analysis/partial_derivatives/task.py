@@ -13,6 +13,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class PartialDerivativesTask(BaseMathTask):
     """Найти ∂f/∂x или ∂f/∂y (проверка через sympy)."""
 
@@ -79,7 +82,14 @@ class PartialDerivativesTask(BaseMathTask):
     def _fmt(expr: sp.Expr) -> str:
         return sp.sstr(expr).replace("**", "^")
 
+    def _recompute_execution(self):
+        self._ref_expr = sp.diff(self._func, sp.Symbol(self.var))
+
+    @recorded_solver(('_func', 'var'), derived=('_ref_expr', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["partial_derivatives"]
         self.solution_steps.append(
             get_template(section, "step_setup", self.language, augment=False, var=self.var)
@@ -93,8 +103,7 @@ class PartialDerivativesTask(BaseMathTask):
     def verify(self, prediction: str) -> float:
         from re_rl.tasks.math._verify_utils import sympy_equiv
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         return sympy_equiv(prediction, self._ref_expr, ["x", "y"])
 
     @classmethod

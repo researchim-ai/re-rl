@@ -11,6 +11,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DiffractionTask(BaseMathTask):
     """Задачи на дифракцию света."""
     
@@ -49,6 +52,7 @@ class DiffractionTask(BaseMathTask):
                 N=self.N_total, m=self.m)
         return text
 
+    @recorded_solver(('N_lines', 'N_total', 'a', 'm', 'task_type', 'wavelength'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["diffraction"]
         steps = []

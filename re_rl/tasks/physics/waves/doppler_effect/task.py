@@ -10,6 +10,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class DopplerEffectTask(BaseMathTask):
     """Задачи на эффект Доплера."""
     
@@ -49,6 +52,7 @@ class DopplerEffectTask(BaseMathTask):
                 v=self.v_galaxy, lambda0=self.lambda0)
         return text
 
+    @recorded_solver(('c_light', 'c_sound', 'f0', 'lambda0', 'task_type', 'v_galaxy', 'vs'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         t = PROMPT_TEMPLATES["doppler_effect"]
         steps = []

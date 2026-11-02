@@ -15,6 +15,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CompositeInertiaTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """I = Σ m_i·r_i² (точечные массы) или I = Σ(I_cm,i + m_i·d_i²) (Штейнер)."""
 
@@ -60,6 +63,7 @@ class CompositeInertiaTask(NumericPhysicsVerifyMixin, BaseMathTask):
         s = ", ".join(f"(I_cm={icm}, m={m}, d={d})" for icm, m, d in self.rows)
         return p.format(rows=s)
 
+    @recorded_solver(('pairs', 'rows', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["composite_inertia"]["steps"]

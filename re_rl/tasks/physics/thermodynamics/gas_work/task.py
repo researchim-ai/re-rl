@@ -16,6 +16,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 from re_rl.tasks.physics.constants import get_constant
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GasWorkTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """W = P·ΔV (изобара); W = nRT·ln(V2/V1) (изотерма); ΔU = Q − W."""
 
@@ -70,6 +73,7 @@ class GasWorkTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(n=self.n, T=self.T, V1=self.V1, V2=self.V2)
         return p.format(Q=self.Q, W=self.W)
 
+    @recorded_solver(('P', 'Q', 'T', 'V1', 'V2', 'W', 'n', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["gas_work"]["steps"]

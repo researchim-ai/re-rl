@@ -52,11 +52,9 @@ class ModPolyTask(BaseMathTask):
             self.left[-1] = 1
         if self.right[-1] == 0:
             self.right[-1] = 1
-        self.trace = mod_conv(self.left, self.right, self.prime)
+        self._recompute_stage_1()
         self.k = random.randint(0, len(self.trace) - 1)
-        self.coeff = self.trace[self.k][0]
-        self.total = self.trace[-1][1]
-        self.answer = self.coeff if self.task_type == "coeff" else self.total
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -72,6 +70,22 @@ class ModPolyTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = mod_conv(self.left, self.right, self.prime)
+
+    def _recompute_stage_2(self):
+        self.coeff = self.trace[self.k][0]
+        self.total = self.trace[-1][1]
+        self.answer = self.coeff if self.task_type == 'coeff' else self.total
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, coeff=coeff, total=total)
             for index, (coeff, total) in enumerate(self.trace)
@@ -81,9 +95,11 @@ class ModPolyTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

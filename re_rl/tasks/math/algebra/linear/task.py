@@ -9,6 +9,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import Dict, Any, Optional, ClassVar
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class LinearTask(BaseMathTask):
     """
     Решает линейное уравнение вида a*x + b = c.
@@ -126,7 +129,11 @@ class LinearTask(BaseMathTask):
     def add_solution_step(self, step, explanation, validation):  # type: ignore[override]
         super().add_solution_step(step, explanation, validation)
 
+    @recorded_solver(('a', 'b', 'c'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         x = sp.symbols('x')
         eq = sp.Eq(self.a * x + self.b, self.c)
         solution = sp.solve(eq, x)[0]
@@ -207,6 +214,7 @@ class LinearTask(BaseMathTask):
             "final_answer": self.final_answer,
         })
         
+        result.update(algorithm_trace=self.algorithm_trace, computation_inputs=self.computation_inputs)
         if detail_level is not None:
             self.detail_level = old_detail_level
             

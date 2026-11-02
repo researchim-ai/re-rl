@@ -8,12 +8,12 @@
   "prompt": {
     "problem": {
       "ru": [
-        "{scenario} Найдите вероятность P({event}).",
-        "{scenario} Чему равна P({event})?"
+        "{scenario} Найдите вероятность P({event}). Ответ дайте точной несократимой дробью либо точным конечным десятичным числом.",
+        "{scenario} Чему равна P({event})? Ответ дайте точной несократимой дробью либо точным конечным десятичным числом."
       ],
       "en": [
-        "{scenario} Find the probability P({event}).",
-        "{scenario} What is P({event})?"
+        "{scenario} Find the probability P({event}). Give an exact reduced fraction or an exact terminating decimal.",
+        "{scenario} What is P({event})? Give an exact reduced fraction or an exact terminating decimal."
       ]
     },
     "step_setup": {

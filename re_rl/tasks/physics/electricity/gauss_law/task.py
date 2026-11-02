@@ -17,6 +17,9 @@ from re_rl.tasks.physics.constants import get_constant
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class GaussLawTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Теорема Гаусса."""
 
@@ -57,6 +60,7 @@ class GaussLawTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(flux=fmt(self.flux))
         return p.format(r=self.r, Q=fmt(self.Q))
 
+    @recorded_solver(('Q', 'eps0', 'flux', 'k_e', 'r', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["gauss_law"]["steps"]

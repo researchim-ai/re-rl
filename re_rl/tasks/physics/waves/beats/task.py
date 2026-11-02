@@ -11,6 +11,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class BeatsTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Частота биений."""
 
@@ -44,6 +47,7 @@ class BeatsTask(NumericPhysicsVerifyMixin, BaseMathTask):
         p = PROMPT_TEMPLATES["beats"]["problem"][self.task_type][language]
         return p.format(f1=self.f1, f2=self.f2)
 
+    @recorded_solver(('f1', 'f2'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["beats"]["steps"]

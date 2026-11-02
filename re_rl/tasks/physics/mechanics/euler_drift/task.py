@@ -53,10 +53,7 @@ class EulerDriftTask(BaseMathTask):
         self.place = random.randint(0, 4)
         self.speed = random.randint(-2, 4)
         self.accel = random.choice([-3, -2, -1, 1, 2, 3])
-        self.trace = euler_trace(self.place, self.speed, self.accel, self.n)
-        self.final_place = self.trace[-1][1]
-        self.gap = self.trace[-1][2]
-        self.answer = self.final_place if self.task_type == "place" else self.gap
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +63,16 @@ class EulerDriftTask(BaseMathTask):
         return texts.t(key, language, n=self.n, place=self.place, speed=self.speed, accel=self.accel)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = euler_trace(self.place, self.speed, self.accel, self.n)
+        self.final_place = self.trace[-1][1]
+        self.gap = self.trace[-1][2]
+        self.answer = self.final_place if self.task_type == 'place' else self.gap
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, speed=speed, place=place, gap=gap)
             for index, (speed, place, gap) in enumerate(self.trace, 1)
@@ -75,9 +82,11 @@ class EulerDriftTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

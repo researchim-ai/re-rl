@@ -7,6 +7,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import Dict, Any, ClassVar
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class CubicTask(BaseMathTask):
     """
     Решает кубическое уравнение: a*x³ + b*x² + c*x + d = 0.
@@ -76,7 +79,11 @@ class CubicTask(BaseMathTask):
         else:
             return sp.pretty(expr)
 
+    @recorded_solver(('a', 'b', 'c', 'd'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         x = sp.symbols('x')
         eq = sp.Eq(self.a*x**3 + self.b*x**2 + self.c*x + self.d, 0)
         roots = sp.solve(eq, x)

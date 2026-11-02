@@ -47,10 +47,7 @@ class MomentumSgdTask(BaseMathTask):
         limit = max(1, int(p["m"]))
         self.start = random.randint(-limit, limit)
         self.gradients = [random.randint(-limit, limit) for _ in range(self.n)]
-        self.weights, self.velocities = momentum_steps(self.start, self.gradients)
-        self.weight = self.weights[-1]
-        self.velocity = self.velocities[-1]
-        self.answer = self.weight if self.task_type == "weight" else self.velocity
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -61,6 +58,16 @@ class MomentumSgdTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.weights, self.velocities = momentum_steps(self.start, self.gradients)
+        self.weight = self.weights[-1]
+        self.velocity = self.velocities[-1]
+        self.answer = self.weight if self.task_type == 'weight' else self.velocity
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, gradient=gradient, velocity=velocity, weight=weight)
             for index, (gradient, velocity, weight) in enumerate(
@@ -72,9 +79,11 @@ class MomentumSgdTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

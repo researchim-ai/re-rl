@@ -63,11 +63,9 @@ class LockLogTask(BaseMathTask):
                 if not held[index]:
                     held[index] = 1
             self.ops.append((kind, index))
-        self.trace = lock_trace(self.locks, self.ops)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.locks)
-        self.fails = self.trace[-1][0]
-        self.held = self.trace[-1][1][self.k]
-        self.answer = self.fails if self.task_type == "fails" else self.held
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -82,6 +80,22 @@ class LockLogTask(BaseMathTask):
         return texts.t(key, language, n=self.n, locks=self.locks, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.trace = lock_trace(self.locks, self.ops)
+
+    def _recompute_stage_2(self):
+        self.fails = self.trace[-1][0]
+        self.held = self.trace[-1][1][self.k]
+        self.answer = self.fails if self.task_type == 'fails' else self.held
+
+    def _solve_before_trace(self):
         steps = []
         for index, (op, (fails, held)) in enumerate(zip(self.ops, self.trace), 1):
             steps.append(texts.t(
@@ -93,9 +107,11 @@ class LockLogTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

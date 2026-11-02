@@ -45,11 +45,9 @@ class PolicyEvalTask(BaseMathTask):
         limit = max(0, int(p["m"]))
         self.rewards = [random.randint(0, limit) for _ in range(self.states)]
         self.nxt = [random.randrange(self.states) for _ in range(self.states)]
-        self.history = eval_sweeps(self.rewards, self.nxt, self.n)
+        self._recompute_stage_1()
         self.k = random.randint(1, self.states)
-        self.value = self.history[-1][self.k - 1]
-        self.total = sum(self.history[-1])
-        self.answer = self.value if self.task_type == "value" else self.total
+        self._recompute_stage_2()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -63,6 +61,22 @@ class PolicyEvalTask(BaseMathTask):
         return texts.t(key, language, states=self.states, n=self.n, listing=listing, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self._recompute_stage_1()
+        self._recompute_stage_2()
+
+    def _recompute_stage_1(self):
+        self.history = eval_sweeps(self.rewards, self.nxt, self.n)
+
+    def _recompute_stage_2(self):
+        self.value = self.history[-1][self.k - 1]
+        self.total = sum(self.history[-1])
+        self.answer = self.value if self.task_type == 'value' else self.total
+
+    def _solve_before_trace(self):
         steps = []
         for index, values in enumerate(self.history, 1):
             shown = ", ".join(str(value) for value in values)
@@ -74,9 +88,11 @@ class PolicyEvalTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

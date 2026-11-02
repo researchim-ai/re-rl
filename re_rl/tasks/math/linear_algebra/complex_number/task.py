@@ -27,6 +27,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ComplexNumberTask(BaseMathTask):
     """Задачи с комплексными числами."""
     
@@ -186,6 +189,7 @@ class ComplexNumberTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('a', 'a1', 'a2', 'b', 'b1', 'b2', 'coef_a', 'coef_b', 'n', 'op', 'task_type'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

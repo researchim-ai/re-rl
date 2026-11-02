@@ -190,6 +190,12 @@ def tournament_score(results, query):
 
 
 def solve_math(task, name, module, trace):
+    if name == "area_between_curves":
+        from re_rl.tasks.math.analysis.area_between_curves.solver import prepare_task
+        return prepare_task(task,trace.events),True
+    if name == "markov_chain":
+        from re_rl.tasks.math.probability.markov_chain.solver import prepare_task
+        return prepare_task(task,trace.events),True
     kind = getattr(task,'subtype',None) or getattr(task,'task_type',None)
     def run(function, fields, *extra):
         names = fields.split()
@@ -352,12 +358,16 @@ def solve_math(task, name, module, trace):
         return inputs
     if name in ('bayesian_reasoning','urn_probability'):
         from re_rl.tasks.math.probability.inference_traces import bayesian,urn
+        task.solution_steps = []
         if name == 'bayesian_reasoning':
             inputs.update(parameters=task.parameters)
-            task.probability = trace.call(bayesian,kind,task.parameters)
-            return inputs
+            task.probability = trace.call(bayesian,kind,task.parameters,steps=task.solution_steps)
+            computed_steps = list(task.solution_steps)
+            task._solve_before_trace()
+            task.solution_steps = computed_steps
+            return inputs,True
         inputs.update(containers=task.containers,draws=task.draws,color=task.color_choice,kind=task.question_kind,x=task.x_val)
-        task.probability = trace.call(urn,task.containers,task.draws,task.color_choice,task.question_kind,task.x_val)
+        task.probability = trace.call(urn,task.containers,task.draws,task.color_choice,task.question_kind,task.x_val,steps=task.solution_steps)
         task.final_answer = module.PROMPT_TEMPLATES['urn_probability']['final_answer'][task.language].format(prob_value=format(float(task.probability),'.4f'))
         return inputs,True
     if name in ('futoshiki','cryptarithmetic','knights_knaves'):

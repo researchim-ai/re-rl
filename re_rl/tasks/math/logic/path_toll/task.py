@@ -52,9 +52,7 @@ class PathTollTask(BaseMathTask):
             dst = random.randint(1, 4)
             self.edges[(src, dst)] = random.randint(1, 6)
         self.walk = [random.randint(1, 4) for _ in range(self.n + 1)]
-        self.trace = toll_trace(self.edges, self.walk)
-        self.toll, self.stop = self.trace[-1]
-        self.answer = self.toll if self.task_type == "toll" else self.stop
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +64,15 @@ class PathTollTask(BaseMathTask):
         return texts.t(key, language, n=self.n, roads=roads, walk=walk)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = toll_trace(self.edges, self.walk)
+        self.toll, self.stop = self.trace[-1]
+        self.answer = self.toll if self.task_type == 'toll' else self.stop
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, toll=toll, stop=stop)
             for index, (toll, stop) in enumerate(self.trace, 1)
@@ -75,9 +82,11 @@ class PathTollTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

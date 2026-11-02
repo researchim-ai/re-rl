@@ -59,17 +59,28 @@ class AdiabRowTask(BaseMathTask):
     }
 
     def __init__(self, task_type: str = None, language="ru", detail_level=3, difficulty=5,
-                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, **kwargs):
+                 output_format: OutputFormat = "text", reasoning_mode=False, augment=True, pressure=None, volume=None, temperature=None, steps=None, **kwargs):
         p = self._interpolate_difficulty(difficulty)
-        self.task_type = (task_type or random.choice(self.TASK_TYPES)).lower()
+        selected=random.choice(self.TASK_TYPES) if task_type is None else task_type
+        if not isinstance(selected,str):raise ValueError("invalid_task_type")
+        self.task_type=selected.lower()
+        if self.task_type not in self.TASK_TYPES:raise ValueError("invalid_task_type")
         self.augment = augment
         self.n = max(2, int(p["n"]))
-        self.steps = [(random.choice((0, 1)), random.choice((2, 3))) for _ in range(self.n)]
-        self.pressure, self.volume, self.temperature = self._start()
-        self.trace = adiab_trace(self.pressure, self.volume, self.temperature, self.steps)
-        self.temp = self.trace[-1][0]
-        self.final_pressure = self.trace[-1][1]
-        self.answer = self.temp if self.task_type == "temp" else self.final_pressure
+        self.steps=[(random.choice((0,1)),random.choice((2,3))) for _ in range(self.n)] if steps is None else steps
+        self.n=len(self.steps) if isinstance(self.steps,(list,tuple)) else 0
+        supplied=(pressure,volume,temperature)
+        if any(v is not None for v in supplied) and not all(v is not None for v in supplied):raise ValueError("incomplete_initial_gas_state")
+        self.pressure,self.volume,self.temperature=(1,1,1) if pressure is None else supplied
+        from re_rl.tasks.remaining_exact_models import validate
+        validate(self)
+        if pressure is None:
+            if all(k in (2,3) for _,k in self.steps):self.pressure,self.volume,self.temperature=self._start()
+            else:
+                for kind,k in self.steps:
+                    if kind==0:self.temperature*=k**2;self.pressure*=k**5
+                    else:self.volume*=k**3
+        validate(self)
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -111,20 +122,14 @@ class AdiabRowTask(BaseMathTask):
         )
 
     def solve(self):
-        steps = [
-            texts.t(
-                "s2", self.language, i=index, temperature=temperature, pressure=pressure, volume=volume,
-            )
-            for index, (temperature, pressure, volume) in enumerate(self.trace, 1)
-        ]
-        steps.append(texts.common("answer_line", self.language, answer=self.answer))
-        self.solution_steps = steps
-        self.final_answer = str(self.answer)
+        from re_rl.tasks.remaining_exact_models import solve
+        solve(self)
 
-    def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
-        return U.verify_int(prediction, self.answer)
+    def _solve_before_trace(self):self.solve()
+
+    def verify(self,prediction):
+        from re_rl.tasks.remaining_exact_models import verify
+        return verify(self,prediction)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -53,11 +53,7 @@ class ChargeRedistributeTask(BaseMathTask):
         self.charges = [random.randint(1, limit) for _ in range(self.n)]
         self.links = [random.randint(0, self.n - 2) for _ in range(self.n)]
         self.k = random.randint(1, self.n)
-        self.final_charges = share_sequence(self.charges, self.links)
-        self.chosen = self.final_charges[self.k - 1]
-        self.numer = self.chosen.numerator
-        self.denom = self.chosen.denominator
-        self.answer = self.numer if self.task_type == "numer" else self.denom
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -69,6 +65,17 @@ class ChargeRedistributeTask(BaseMathTask):
         return texts.t(key, language, n=self.n, charges=charges, links=links, k=self.k)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.final_charges = share_sequence(self.charges, self.links)
+        self.chosen = self.final_charges[self.k - 1]
+        self.numer = self.chosen.numerator
+        self.denom = self.chosen.denominator
+        self.answer = self.numer if self.task_type == 'numer' else self.denom
+
+    def _solve_before_trace(self):
         state = [Fraction(charge) for charge in self.charges]
         steps = []
         for index, link in enumerate(self.links, 1):
@@ -87,9 +94,11 @@ class ChargeRedistributeTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

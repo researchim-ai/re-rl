@@ -49,10 +49,7 @@ class TemplateLagTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.pattern = [random.randint(-2, 3) for _ in range(2)]
         self.signal = [random.randint(0, 5) for _ in range(self.n + 1)]
-        self.trace = match_trace(self.signal, self.pattern)
-        self.lag = self.trace[-1][2]
-        self.score = self.trace[-1][1]
-        self.answer = self.lag if self.task_type == "lag" else self.score
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -64,6 +61,16 @@ class TemplateLagTask(BaseMathTask):
         return texts.t(key, language, n=self.n, signal=signal, pattern=pattern)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = match_trace(self.signal, self.pattern)
+        self.lag = self.trace[-1][2]
+        self.score = self.trace[-1][1]
+        self.answer = self.lag if self.task_type == 'lag' else self.score
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, score=score, best=best, lag=lag)
             for index, (score, best, lag) in enumerate(self.trace, 1)
@@ -73,9 +80,11 @@ class TemplateLagTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

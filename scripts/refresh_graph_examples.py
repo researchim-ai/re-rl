@@ -31,10 +31,20 @@ def main(include_computations=False):
         from re_rl.tasks.reviewed_coverage import REVIEWED_TASKS
         supported.update(TRACED_ML_TASKS + TRACED_RL_TASKS + TRACED_DP_TASKS + TRACED_PHYSICS_TASKS + TRACED_AUTOMATA_TASKS)
         supported.update(REVIEWED_TASKS)
+        from re_rl.tasks.recomputed_execution import coverage as recomputed_coverage
+        supported.update(recomputed_coverage())
+        from re_rl.tasks.registry import registry
+        supported.update(json.loads((ROOT/'re_rl/tasks/remaining_execution_coverage.json').read_text()))
+        supported.update(('atwood_machine', 'confusion_metrics'))
+        # Contract repairs are refreshed without claiming independent semantic coverage.
+        contract_fixes=json.loads((ROOT/'scripts/solver_contract_fixes.json').read_text())
+        supported.update(contract_fixes['families'])
     updated = 0
     for item in data['tasks']:
         if item['id'] not in supported:
             continue
+        from re_rl.tasks.registry import registry
+        item['subtypes'] = list(getattr(registry[item['id']], 'TASK_TYPES', []) or [])
         random.seed(3)
         generators = ALL_VISUAL_TASK_GENERATORS if item['kind'] == 'visual' else ALL_TASK_GENERATORS
         kwargs = {'task_type': item['subtypes'][0]} if item['subtypes'] else {}
@@ -45,10 +55,11 @@ def main(include_computations=False):
         if item['kind'] == 'visual':
             save_task_image(task,ROOT / 'examples/previews' / f"{item['id']}.png")
         updated += 1
+    supported.intersection_update(set(ALL_TASK_GENERATORS) | set(ALL_VISUAL_TASK_GENERATORS))
     assert updated == len(supported)
     blob = json.dumps(data, ensure_ascii=False, separators=(', ', ': '))
     write_text(path,html[:start] + blob + ';' + html[end:])
-    print(f'Refreshed {updated} traced catalog examples.')
+    print(f'Refreshed {updated} reviewed/contract-repaired catalog examples.')
 
 
 if __name__ == '__main__':

@@ -81,8 +81,7 @@ class EulerMethodTask(BaseMathTask):
             self.q = 1
         self.x0 = random.randint(-2, 3)
         self.y0 = random.randint(-3, 4)
-        self.trace = euler_trace(self.x0, self.y0, self.p, self.q, self.r, self.steps)
-        self.answer = self.trace[-1][1]
+        self._recompute()
 
     def _descr(self, language):
         rhs = format_rhs(self.p, self.q, self.r)
@@ -96,6 +95,14 @@ class EulerMethodTask(BaseMathTask):
         return f"{rule} {ask}"
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = euler_trace(self.x0, self.y0, self.p, self.q, self.r, self.steps)
+        self.answer = self.trace[-1][1]
+
+    def _solve_before_trace(self):
         bits = []
         for i in range(1, len(self.trace)):
             x_prev, y_prev = self.trace[i - 1]
@@ -109,9 +116,11 @@ class EulerMethodTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, int(self.answer))
+        return verify_scalar(prediction,int(self.answer),self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

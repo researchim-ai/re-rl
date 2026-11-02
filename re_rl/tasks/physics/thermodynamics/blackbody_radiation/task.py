@@ -18,6 +18,9 @@ from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 WIEN_B = 2.897771955e-3  # постоянная закона смещения Вина, м·К
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class BlackbodyRadiationTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Излучение чёрного тела: Вин и Стефан–Больцман."""
 
@@ -56,6 +59,7 @@ class BlackbodyRadiationTask(NumericPhysicsVerifyMixin, BaseMathTask):
             return p.format(lam=fmt(self.lam))
         return p.format(A=self.A, T=self.T)
 
+    @recorded_solver(('A', 'T', 'lam', 'sigma', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["blackbody_radiation"]["steps"]

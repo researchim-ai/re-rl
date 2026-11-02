@@ -25,6 +25,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class NumberTheoryTask(BaseMathTask):
     """Задачи по теории чисел."""
     
@@ -158,6 +161,7 @@ class NumberTheoryTask(BaseMathTask):
         
         return ""
     
+    @recorded_solver(('a', 'b', 'c', 'congruences', 'd', 'm', 'n', 'task_type'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []

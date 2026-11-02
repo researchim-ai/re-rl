@@ -70,10 +70,7 @@ class CayleyVecTask(BaseMathTask):
         self.d = random.randint(-2, 2)
         self.x0 = random.randint(-2, 2)
         self.y0 = random.randint(-2, 2)
-        self.trace = apply_trace(self.a, self.b, self.c, self.d, self.x0, self.y0, self.n)
-        self.coord = self.trace[-1][0]
-        self.power = self.trace[-1][1]
-        self.answer = self.coord if self.task_type == "coord" else self.power
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -85,6 +82,16 @@ class CayleyVecTask(BaseMathTask):
         )
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = apply_trace(self.a, self.b, self.c, self.d, self.x0, self.y0, self.n)
+        self.coord = self.trace[-1][0]
+        self.power = self.trace[-1][1]
+        self.answer = self.coord if self.task_type == 'coord' else self.power
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, coord=coord, power=power)
             for index, (coord, power) in enumerate(self.trace, 1)
@@ -94,9 +101,11 @@ class CayleyVecTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

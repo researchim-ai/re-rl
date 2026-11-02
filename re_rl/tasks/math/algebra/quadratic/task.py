@@ -10,6 +10,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from re_rl.tasks.formatting import MathFormatter
 from typing import Dict, Any, ClassVar
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class QuadraticTask(BaseMathTask):
     """
     Решает квадратное уравнение: a*x² + b*x + c = 0.
@@ -150,7 +153,11 @@ class QuadraticTask(BaseMathTask):
         
         return a, b, c
 
+    @recorded_solver(('a', 'b', 'c'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         x = sp.symbols('x')
         eq = sp.Eq(self.a*x**2 + self.b*x + self.c, 0)
         equation_str = self._format_equation(self.a, self.b, self.c, self._output_format, include_equals_zero=True)

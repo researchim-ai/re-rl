@@ -35,15 +35,37 @@ def class_counts(rows: Sequence[Row], pred) -> Tuple[int, int]:
     return neg, pos
 
 
-def gini_gain(rows: Sequence[Row], feature: int) -> Fraction:
-    """feature: 1 для fA, 2 для fB."""
+def gini_gain(rows: Sequence[Row], feature: int, events=None) -> Fraction:
+    """Compute exact gain and optionally retain the mathematical calculation."""
     parent = class_counts(rows, lambda r: True)
     left = class_counts(rows, lambda r: r[feature] == 0)
     right = class_counts(rows, lambda r: r[feature] == 1)
     n, nl, nr = sum(parent), sum(left), sum(right)
-    if n == 0 or nl == 0 or nr == 0:
-        return Fraction(0)
-    return gini(parent) - Fraction(nl, n) * gini(left) - Fraction(nr, n) * gini(right)
+    parent_impurity = gini(parent)
+    if events is not None:
+        events.append(dict(operation='parent', feature=feature, counts=parent, n=n,
+                           impurity=parent_impurity))
+    weighted = []
+    for value, counts in enumerate((left, right)):
+        size = sum(counts)
+        impurity = gini(counts)
+        weight = Fraction(size, n) if n else Fraction(0)
+        contribution = weight * impurity
+        weighted.append(contribution)
+        if events is not None:
+            events.append(dict(operation='branch', feature=feature, value=value,
+                               rows=[i for i,row in enumerate(rows,1) if row[feature] == value],
+                               counts=counts, n=size, total=n, impurity=impurity,
+                               weight=weight, contribution=contribution))
+    result = parent_impurity - sum(weighted) if n and nl and nr else Fraction(0)
+    if events is not None:
+        events.append(dict(operation='gain', feature=feature, parent=parent_impurity,
+                           left=weighted[0], right=weighted[1], result=result,
+                           empty=not n or not nl or not nr))
+    return result
+
+
+from re_rl.tasks.solver_execution import recorded_solver
 
 
 class GiniSplitTask(BaseMathTask):
@@ -108,19 +130,49 @@ class GiniSplitTask(BaseMathTask):
             ask = ((texts.t('s2', language, table=table)))
         return f"{rule}\n{ask}"
 
+    def _recompute_execution(self):
+        self.gini_steps = []
+        self.gain_a = gini_gain(self.rows, 1, self.gini_steps)
+        self.gain_b = gini_gain(self.rows, 2, self.gini_steps if self.task_type == 'best_feature' else None)
+        self.answer_label = "A" if self.gain_a > self.gain_b else "B"
+        self.answer_frac = self.gain_a
+
+    @recorded_solver(('rows', 'task_type'), derived=('gain_a', 'gain_b', 'answer_label', 'answer_frac', 'gini_steps', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
-        if self.task_type == "gain":
-            shown = fmt_fraction(self.gain_a)
-            step = ((texts.t('s3', self.language, shown=shown)))
-            self.final_answer = shown
+        self.solution_steps = []
+        for event in self.gini_steps:
+            feature = 'fA' if event['feature'] == 1 else 'fB'
+            if event['operation'] == 'parent':
+                values = dict(feature=feature, n=event['n'], c0=event['counts'][0],
+                              c1=event['counts'][1], impurity=fmt_fraction(event['impurity']))
+                for key in ('parent_counts', 'parent_gini') if event['n'] else ('empty_parent',):
+                    self.solution_steps.append(texts.t(key, self.language, **values))
+            elif event['operation'] == 'branch':
+                values = dict(feature=feature, value=event['value'], rows=event['rows'],
+                              n=event['n'], total=event['total'], c0=event['counts'][0], c1=event['counts'][1],
+                              impurity=fmt_fraction(event['impurity']), weight=fmt_fraction(event['weight']),
+                              contribution=fmt_fraction(event['contribution']))
+                for key in ('branch_rows', 'branch_gini', 'branch_weight') if event['n'] else ('empty_branch',):
+                    self.solution_steps.append(texts.t(key, self.language, **values))
+            elif event['operation'] == 'gain':
+                if not event['empty']:
+                    self.solution_steps.append(texts.t('weighted_total', self.language, feature=feature,
+                        left=fmt_fraction(event['left']), right=fmt_fraction(event['right']),
+                        weighted=fmt_fraction(event['left'] + event['right'])))
+                self.solution_steps.append(texts.t('empty_gain' if event['empty'] else 'gain', self.language,
+                    feature=feature, parent=fmt_fraction(event['parent']), left=fmt_fraction(event['left']),
+                    right=fmt_fraction(event['right']), result=fmt_fraction(event['result'])))
+        if self.task_type == 'gain':
+            self.final_answer = fmt_fraction(self.gain_a)
         else:
-            step = ((texts.t('s4', self.language, v0=fmt_fraction(self.gain_a), v1=fmt_fraction(self.gain_b))))
             self.final_answer = self.answer_label
-        self.solution_steps = [step, ((texts.common('answer_line', self.language, answer=self.final_answer)))]
+            self.solution_steps.append(texts.t('compare', self.language, a=fmt_fraction(self.gain_a),
+                b=fmt_fraction(self.gain_b), sign='>' if self.gain_a > self.gain_b else '<' if self.gain_a < self.gain_b else '=',
+                answer=self.answer_label))
+        self.solution_steps.append(texts.common('answer_line', self.language, answer=self.final_answer))
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "best_feature":
             return U.verify_label(prediction, [self.answer_label])
         return verify_fraction(prediction, self.gain_a)

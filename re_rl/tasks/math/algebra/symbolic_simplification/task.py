@@ -17,6 +17,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SymbolicSimplificationTask(BaseMathTask):
     """Упрощение/раскрытие алгебраических выражений (проверка через sympy)."""
 
@@ -123,7 +126,15 @@ class SymbolicSimplificationTask(BaseMathTask):
                 continue
         return None
 
+    def _recompute_execution(self):
+        self._answer_expr = sp.expand(self._raw_expr)
+        self._problem_str = self._format_expr(self._raw_expr)
+
+    @recorded_solver(('_raw_expr',), derived=('_answer_expr', 'final_answer'), prepare='_recompute_execution')
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         section = PROMPT_TEMPLATES["symbolic_simplification"]
         result_str = self._format_expr(self._answer_expr)
 
@@ -140,8 +151,7 @@ class SymbolicSimplificationTask(BaseMathTask):
         """Символическая проверка: любой математически эквивалентный ответ засчитывается."""
         from re_rl.rewards import extract_reasoning_and_answer
 
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
 
         _, answer = extract_reasoning_and_answer(prediction)
         text = answer or prediction

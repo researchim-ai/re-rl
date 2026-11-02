@@ -56,10 +56,7 @@ class TanakaWalkTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.start = random.randint(-2, 2)
         self.steps = [random.choice((-1, 1)) for _ in range(self.n)]
-        self.trace = tanaka_trace(self.start, self.steps)
-        self.signed = self.trace[-1][0]
-        self.local = self.trace[-1][1]
-        self.answer = self.signed if self.task_type == "signed" else self.local
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -72,6 +69,16 @@ class TanakaWalkTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = tanaka_trace(self.start, self.steps)
+        self.signed = self.trace[-1][0]
+        self.local = self.trace[-1][1]
+        self.answer = self.signed if self.task_type == 'signed' else self.local
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, signed=signed, local=local)
             for index, (signed, local) in enumerate(self.trace, 1)
@@ -81,9 +88,11 @@ class TanakaWalkTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

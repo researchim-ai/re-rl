@@ -1,0 +1,2498 @@
+{
+  "beats": {
+    "source": "re_rl/tasks/physics/waves/beats/task.py",
+    "inputs": [
+      "f1",
+      "f2"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "blackbody_radiation": {
+    "source": "re_rl/tasks/physics/thermodynamics/blackbody_radiation/task.py",
+    "inputs": [
+      "A",
+      "T",
+      "lam",
+      "sigma",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "calorimetry_mix": {
+    "source": "re_rl/tasks/physics/thermodynamics/calorimetry_mix/task.py",
+    "inputs": [
+      "_Teq",
+      "c_x",
+      "m_x",
+      "rows",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "center_of_mass": {
+    "source": "re_rl/tasks/physics/mechanics/center_of_mass/task.py",
+    "inputs": [
+      "masses",
+      "positions"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer",
+      "total_mass",
+      "x_cm",
+      "y_cm"
+    ],
+    "prepare": "_calculate",
+    "independently_certified": false
+  },
+  "circular_dynamics": {
+    "source": "re_rl/tasks/physics/mechanics/circular_dynamics/task.py",
+    "inputs": [
+      "g",
+      "m",
+      "mu",
+      "r",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "composite_inertia": {
+    "source": "re_rl/tasks/physics/mechanics/composite_inertia/task.py",
+    "inputs": [
+      "pairs",
+      "rows",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "doppler_effect": {
+    "source": "re_rl/tasks/physics/waves/doppler_effect/task.py",
+    "inputs": [
+      "c_light",
+      "c_sound",
+      "f0",
+      "lambda0",
+      "task_type",
+      "v_galaxy",
+      "vs"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "entropy": {
+    "source": "re_rl/tasks/physics/thermodynamics/entropy/task.py",
+    "inputs": [
+      "Q",
+      "R",
+      "T",
+      "T1",
+      "T2",
+      "m1",
+      "m2",
+      "n",
+      "ratio",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "gas_work": {
+    "source": "re_rl/tasks/physics/thermodynamics/gas_work/task.py",
+    "inputs": [
+      "P",
+      "Q",
+      "T",
+      "V1",
+      "V2",
+      "W",
+      "n",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "gauss_law": {
+    "source": "re_rl/tasks/physics/electricity/gauss_law/task.py",
+    "inputs": [
+      "Q",
+      "eps0",
+      "flux",
+      "k_e",
+      "r",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "interference": {
+    "source": "re_rl/tasks/physics/waves/interference/task.py",
+    "inputs": [
+      "L",
+      "d",
+      "n",
+      "t",
+      "task_type",
+      "wavelength"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "kinetic_theory": {
+    "source": "re_rl/tasks/physics/thermodynamics/kinetic_theory/task.py",
+    "inputs": [
+      "M",
+      "R",
+      "T",
+      "k_B",
+      "n",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "kirchhoff_laws": {
+    "source": "re_rl/tasks/physics/electricity/kirchhoff_laws/task.py",
+    "inputs": [
+      "E1",
+      "E2",
+      "R1",
+      "R2",
+      "R3",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "magnetic_force": {
+    "source": "re_rl/tasks/physics/magnetism/magnetic_force/task.py",
+    "inputs": [
+      "B",
+      "m",
+      "q",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "mean_free_path": {
+    "source": "re_rl/tasks/physics/thermodynamics/mean_free_path/task.py",
+    "inputs": [
+      "P",
+      "T",
+      "d",
+      "lam",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "polarization": {
+    "source": "re_rl/tasks/physics/waves/polarization/task.py",
+    "inputs": [
+      "I0",
+      "angle",
+      "n",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "radiation_pressure": {
+    "source": "re_rl/tasks/physics/quantum/radiation_pressure/task.py",
+    "inputs": [
+      "I",
+      "c",
+      "h",
+      "lam",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "relativistic_energy": {
+    "source": "re_rl/tasks/physics/relativity/relativistic_energy/task.py",
+    "inputs": [
+      "beta",
+      "c",
+      "m",
+      "p",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "rl_circuits": {
+    "source": "re_rl/tasks/physics/electricity/rl_circuits/task.py",
+    "inputs": [
+      "E",
+      "L",
+      "R",
+      "t",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "rolling_motion": {
+    "source": "re_rl/tasks/physics/mechanics/rolling_motion/task.py",
+    "inputs": [
+      "angle",
+      "g",
+      "h",
+      "k",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "sound_intensity": {
+    "source": "re_rl/tasks/physics/waves/sound_intensity/task.py",
+    "inputs": [
+      "I",
+      "P",
+      "beta",
+      "r",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "standing_waves": {
+    "source": "re_rl/tasks/physics/waves/standing_waves/task.py",
+    "inputs": [
+      "L",
+      "n",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "statics_equilibrium": {
+    "source": "re_rl/tasks/physics/mechanics/statics_equilibrium/task.py",
+    "inputs": [
+      "F1",
+      "L",
+      "P",
+      "W",
+      "a",
+      "d1",
+      "d2",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "surface_tension": {
+    "source": "re_rl/tasks/physics/fluids/surface_tension/task.py",
+    "inputs": [
+      "L",
+      "k",
+      "r",
+      "rho",
+      "sigma",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "terminal_velocity": {
+    "source": "re_rl/tasks/physics/mechanics/terminal_velocity/task.py",
+    "inputs": [
+      "A",
+      "C",
+      "eta",
+      "m",
+      "r",
+      "rho",
+      "rho_f",
+      "rho_s",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "thermal_expansion": {
+    "source": "re_rl/tasks/physics/thermodynamics/thermal_expansion/task.py",
+    "inputs": [
+      "L",
+      "V",
+      "alpha",
+      "dT",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "thermodynamic_cycles": {
+    "source": "re_rl/tasks/physics/thermodynamics/thermodynamic_cycles/task.py",
+    "inputs": [
+      "Q1",
+      "T1",
+      "T2",
+      "eta",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "transformer": {
+    "source": "re_rl/tasks/physics/electricity/transformer/task.py",
+    "inputs": [
+      "I1",
+      "N1",
+      "N2",
+      "P1",
+      "P2",
+      "U1",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "velocity_addition": {
+    "source": "re_rl/tasks/physics/relativity/velocity_addition/task.py",
+    "inputs": [
+      "v",
+      "w"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "wheatstone_bridge": {
+    "source": "re_rl/tasks/physics/electricity/wheatstone_bridge/task.py",
+    "inputs": [
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "U",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "abcd_optics": {
+    "source": "re_rl/tasks/physics/waves/abcd_optics/task.py",
+    "inputs": [
+      "elements",
+      "s",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "astrophysics": {
+    "source": "re_rl/tasks/physics/astrophysics/astrophysics/task.py",
+    "inputs": [
+      "G",
+      "M",
+      "R",
+      "T",
+      "c",
+      "m",
+      "r",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "bohr_model": {
+    "source": "re_rl/tasks/physics/quantum/bohr_model/task.py",
+    "inputs": [
+      "E1",
+      "a0",
+      "c",
+      "eV",
+      "h",
+      "n",
+      "n1",
+      "n2",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "capacitors": {
+    "source": "re_rl/tasks/physics/electricity/capacitors/task.py",
+    "inputs": [
+      "C",
+      "U",
+      "capacitors",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "circuits": {
+    "source": "re_rl/tasks/physics/electricity/circuits/task.py",
+    "inputs": [
+      "I",
+      "R",
+      "U",
+      "resistors",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "de_broglie": {
+    "source": "re_rl/tasks/physics/quantum/de_broglie/task.py",
+    "inputs": [
+      "E",
+      "U",
+      "eV",
+      "h",
+      "particle",
+      "task_type",
+      "wavelength"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "diffraction": {
+    "source": "re_rl/tasks/physics/waves/diffraction/task.py",
+    "inputs": [
+      "N_lines",
+      "N_total",
+      "a",
+      "m",
+      "task_type",
+      "wavelength"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "dimensional_analysis": {
+    "source": "re_rl/tasks/physics/measurements/dimensional_analysis/task.py",
+    "inputs": [
+      "formula_expression",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer",
+      "formula_data",
+      "left_dimensions",
+      "right_dimensions"
+    ],
+    "prepare": "_recompute_dimensions",
+    "independently_certified": false
+  },
+  "elastic_chain": {
+    "source": "re_rl/tasks/physics/mechanics/elastic_chain/task.py",
+    "inputs": [
+      "k",
+      "m0",
+      "masses",
+      "task_type",
+      "v0"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "elasticity": {
+    "source": "re_rl/tasks/physics/mechanics/elasticity/task.py",
+    "inputs": [
+      "A",
+      "E",
+      "F",
+      "L",
+      "dL",
+      "eps",
+      "sigma",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "electromagnetic_induction": {
+    "source": "re_rl/tasks/physics/electricity/electromagnetic_induction/task.py",
+    "inputs": [
+      "A",
+      "B",
+      "L",
+      "N",
+      "f",
+      "t",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "emf",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "electrostatics": {
+    "source": "re_rl/tasks/physics/electricity/electrostatics/task.py",
+    "inputs": [
+      "E",
+      "d",
+      "k",
+      "q",
+      "q1",
+      "q2",
+      "r",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "fluids": {
+    "source": "re_rl/tasks/physics/fluids/fluids/task.py",
+    "inputs": [
+      "A1",
+      "A2",
+      "F1",
+      "P0",
+      "V",
+      "g",
+      "h",
+      "rho",
+      "task_type",
+      "v1"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "gas_laws": {
+    "source": "re_rl/tasks/physics/thermodynamics/gas_laws/task.py",
+    "inputs": [
+      "P1",
+      "R",
+      "T",
+      "T1",
+      "T2",
+      "V",
+      "V1",
+      "V2",
+      "n",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "inclined_plane": {
+    "source": "re_rl/tasks/physics/mechanics/inclined_plane/task.py",
+    "inputs": [
+      "angle",
+      "mu",
+      "mass",
+      "length",
+      "g",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "acceleration",
+      "final_answer",
+      "min_angle",
+      "velocity_at_bottom"
+    ],
+    "prepare": "_calculate",
+    "independently_certified": false
+  },
+  "magnetism": {
+    "source": "re_rl/tasks/physics/magnetism/magnetism/task.py",
+    "inputs": [
+      "B",
+      "I",
+      "L",
+      "S",
+      "angle",
+      "m",
+      "mu_0",
+      "n",
+      "q",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "nuclear": {
+    "source": "re_rl/tasks/physics/nuclear/nuclear/task.py",
+    "inputs": [
+      "A",
+      "AMU_TO_MEV",
+      "M_NEUTRON",
+      "M_PROTON",
+      "N0",
+      "N_final",
+      "Z",
+      "mass",
+      "t",
+      "t_half",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "optics": {
+    "source": "re_rl/tasks/physics/waves/optics/task.py",
+    "inputs": [
+      "R",
+      "angle1",
+      "d",
+      "d_obj",
+      "f",
+      "f_img",
+      "n1",
+      "n2",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "pair_production": {
+    "source": "re_rl/tasks/physics/quantum/pair_production/task.py",
+    "inputs": [
+      "E",
+      "MEV_J",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "phase_transitions": {
+    "source": "re_rl/tasks/physics/thermodynamics/phase_transitions/task.py",
+    "inputs": [
+      "T1",
+      "T2",
+      "m",
+      "substance",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "pv_cycle": {
+    "source": "re_rl/tasks/physics/thermodynamics/pv_cycle/task.py",
+    "inputs": [
+      "P1",
+      "P2",
+      "V1",
+      "V2",
+      "points",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "quantum": {
+    "source": "re_rl/tasks/physics/quantum/quantum/task.py",
+    "inputs": [
+      "angle",
+      "box_length",
+      "c",
+      "delta_x",
+      "e",
+      "freq",
+      "h",
+      "m_e",
+      "mass",
+      "n",
+      "n1",
+      "n2",
+      "task_type",
+      "velocity",
+      "wavelength",
+      "work_function"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "radioactive_decay": {
+    "source": "re_rl/tasks/physics/quantum/radioactive_decay/task.py",
+    "inputs": [
+      "A0",
+      "T",
+      "percent",
+      "t",
+      "task_type",
+      "time_unit"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "rc_circuits": {
+    "source": "re_rl/tasks/physics/electricity/rc_circuits/task.py",
+    "inputs": [
+      "C",
+      "E",
+      "Q0",
+      "R",
+      "t",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer",
+      "tau"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "relativity": {
+    "source": "re_rl/tasks/physics/relativity/relativity/task.py",
+    "inputs": [
+      "L0",
+      "beta",
+      "c",
+      "m",
+      "t0",
+      "task_type",
+      "v"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "rotational_dynamics": {
+    "source": "re_rl/tasks/physics/mechanics/rotational_dynamics/task.py",
+    "inputs": [
+      "I",
+      "M_torque",
+      "mass",
+      "omega",
+      "radius",
+      "shape",
+      "task_type"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "series_parallel_network": {
+    "source": "re_rl/tasks/physics/networks/series_parallel/task.py",
+    "inputs": [
+      "task_type",
+      "tree"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "uncertainty_principle": {
+    "source": "re_rl/tasks/physics/quantum/uncertainty_principle/task.py",
+    "inputs": [
+      "dx",
+      "eV",
+      "h_bar",
+      "task_type",
+      "tau"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "gini_split": {
+    "source": "re_rl/tasks/ml/gini/task.py",
+    "inputs": [
+      "rows",
+      "task_type"
+    ],
+    "derived": [
+      "gain_a",
+      "gain_b",
+      "answer_label",
+      "answer_frac",
+      "final_answer",
+      "gini_steps"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "shannon_entropy": {
+    "source": "re_rl/tasks/ml/entropy/task.py",
+    "inputs": [
+      "counts_a",
+      "counts_b",
+      "task_type"
+    ],
+    "derived": [
+      "h_a",
+      "h_b",
+      "answer_label",
+      "answer_frac",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "cosine_rank": {
+    "source": "re_rl/tasks/ml/cosine/task.py",
+    "inputs": [
+      "query",
+      "a",
+      "b",
+      "task_type"
+    ],
+    "derived": [
+      "choice",
+      "dot_a",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "knn_classify": {
+    "source": "re_rl/tasks/ml/knn/task.py",
+    "inputs": [
+      "train",
+      "query",
+      "k",
+      "task_type"
+    ],
+    "derived": [
+      "nn",
+      "label",
+      "nearest_index",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "naive_bayes": {
+    "source": "re_rl/tasks/ml/naive_bayes/task.py",
+    "inputs": [
+      "rows",
+      "query",
+      "cond_class",
+      "cond_value",
+      "task_type"
+    ],
+    "derived": [
+      "score_a",
+      "score_b",
+      "pred",
+      "cond",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "pagerank": {
+    "source": "re_rl/tasks/ml/pagerank/task.py",
+    "inputs": [
+      "n",
+      "arcs",
+      "node",
+      "task_type"
+    ],
+    "derived": [
+      "ranks",
+      "argmax",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "priority_replay": {
+    "source": "re_rl/tasks/rl/priority_replay/task.py",
+    "inputs": [
+      "priorities",
+      "index",
+      "task_type"
+    ],
+    "derived": [
+      "probability",
+      "argmax",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "ranking_auc": {
+    "source": "re_rl/tasks/ml/ranking_auc/task.py",
+    "inputs": [
+      "items",
+      "task_type"
+    ],
+    "derived": [
+      "n_pos",
+      "n_neg",
+      "pairs",
+      "auc",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "perceptron_update": {
+    "source": "re_rl/tasks/ml/perceptron/task.py",
+    "inputs": [
+      "examples",
+      "w0",
+      "b0",
+      "task_type"
+    ],
+    "derived": [
+      "trace",
+      "w",
+      "b",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "double_q": {
+    "source": "re_rl/tasks/rl/double_q/task.py",
+    "inputs": [
+      "q1",
+      "q2",
+      "reward",
+      "gamma",
+      "task_type"
+    ],
+    "derived": [
+      "action",
+      "target",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "q_trajectory": {
+    "source": "re_rl/tasks/rl/q_trajectory/task.py",
+    "inputs": [
+      "task_type",
+      "n_states",
+      "n_actions",
+      "updates",
+      "alpha",
+      "gamma",
+      "state",
+      "action"
+    ],
+    "derived": [
+      "table",
+      "best",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "sarsa_trajectory": {
+    "source": "re_rl/tasks/rl/sarsa_trajectory/task.py",
+    "inputs": [
+      "task_type",
+      "n_states",
+      "n_actions",
+      "updates",
+      "alpha",
+      "gamma",
+      "state",
+      "action"
+    ],
+    "derived": [
+      "table",
+      "best",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "double_q_trajectory": {
+    "source": "re_rl/tasks/rl/double_q_trajectory/task.py",
+    "inputs": [
+      "task_type",
+      "n_states",
+      "n_actions",
+      "updates",
+      "alpha",
+      "gamma",
+      "state",
+      "action",
+      "head"
+    ],
+    "derived": [
+      "tables",
+      "best",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "finite_horizon": {
+    "source": "re_rl/tasks/rl/finite_horizon/task.py",
+    "inputs": [
+      "task_type",
+      "n_states",
+      "n_actions",
+      "rewards",
+      "nexts",
+      "gamma",
+      "horizon",
+      "state"
+    ],
+    "derived": [
+      "values",
+      "actions",
+      "answer",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "hmm_decode": {
+    "source": "re_rl/tasks/ml/hmm/task.py",
+    "inputs": [
+      "task_type",
+      "n_states",
+      "start",
+      "trans",
+      "emit",
+      "observations"
+    ],
+    "derived": [
+      "likelihood",
+      "path",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "allen_relations": {
+    "source": "re_rl/tasks/math/logic/allen_relations/task.py",
+    "inputs": [
+      "A",
+      "B"
+    ],
+    "derived": [
+      "final_answer",
+      "rel"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "bar_chart_read": {
+    "source": "re_rl/tasks/visual/bar_chart/task.py",
+    "inputs": [
+      "values",
+      "labels",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer",
+      "i_max",
+      "i_min"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "pie_chart_read": {
+    "source": "re_rl/tasks/visual/pie_chart/task.py",
+    "inputs": [
+      "values",
+      "labels",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer",
+      "i_max",
+      "i_min"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "cipher_decode": {
+    "source": "re_rl/tasks/math/logic/cipher_decode/task.py",
+    "inputs": [
+      "cipher",
+      "key",
+      "shift",
+      "subtype"
+    ],
+    "derived": [
+      "final_answer",
+      "inv",
+      "plain"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "continued_fraction": {
+    "source": "re_rl/tasks/math/discrete/continued_fraction/task.py",
+    "inputs": [
+      "p",
+      "q"
+    ],
+    "derived": [
+      "_coeffs",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "coordinate_geometry": {
+    "source": "re_rl/tasks/math/geometry/coordinate_geometry/task.py",
+    "inputs": [
+      "x1",
+      "y1",
+      "x2",
+      "y2",
+      "subtype"
+    ],
+    "derived": [
+      "_answer_str",
+      "_k",
+      "_ref",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "diophantine": {
+    "source": "re_rl/tasks/math/discrete/diophantine/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c"
+    ],
+    "derived": [
+      "final_answer",
+      "x_sol",
+      "y_sol"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "expected_value": {
+    "source": "re_rl/tasks/math/probability/expected_value/task.py",
+    "inputs": [
+      "values",
+      "weights"
+    ],
+    "derived": [
+      "_ev",
+      "final_answer",
+      "total"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "gaussian_elimination": {
+    "source": "re_rl/tasks/math/linear_algebra/gaussian_elimination/task.py",
+    "inputs": [
+      "_A",
+      "_b",
+      "size"
+    ],
+    "derived": [
+      "_solution",
+      "_x",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "generating_function": {
+    "source": "re_rl/tasks/math/discrete/generating_function/task.py",
+    "inputs": [
+      "_gf",
+      "x",
+      "n"
+    ],
+    "derived": [
+      "_coeff",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "heap_array": {
+    "source": "re_rl/tasks/math/logic/heap/task.py",
+    "inputs": [
+      "source",
+      "task_type"
+    ],
+    "derived": [
+      "answer_list",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "hypothesis_testing": {
+    "source": "re_rl/tasks/math/probability/hypothesis_testing/task.py",
+    "inputs": [
+      "alpha",
+      "mean",
+      "mu0",
+      "n",
+      "sigma"
+    ],
+    "derived": [
+      "_decision",
+      "_reject",
+      "final_answer",
+      "z"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "least_squares": {
+    "source": "re_rl/tasks/math/linear_algebra/least_squares/task.py",
+    "inputs": [
+      "_points"
+    ],
+    "derived": [
+      "_b",
+      "_k",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "lhopital": {
+    "source": "re_rl/tasks/math/analysis/lhopital/task.py",
+    "inputs": [
+      "_expr",
+      "x",
+      "_point"
+    ],
+    "derived": [
+      "_limit",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "modular_inverse": {
+    "source": "re_rl/tasks/math/discrete/modular_inverse/task.py",
+    "inputs": [
+      "a",
+      "m"
+    ],
+    "derived": [
+      "_inv",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "monty_hall": {
+    "source": "re_rl/tasks/math/logic/monty_hall/task.py",
+    "inputs": [
+      "n"
+    ],
+    "derived": [
+      "final_answer",
+      "prob",
+      "value"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "gram_schmidt": {
+    "source": "re_rl/tasks/math/linear_algebra/gram_schmidt/task.py",
+    "inputs": [
+      "_vectors"
+    ],
+    "derived": [
+      "_ortho",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "matrix_multiplication": {
+    "source": "re_rl/tasks/math/linear_algebra/matrix_multiplication/task.py",
+    "inputs": [
+      "_A",
+      "_B"
+    ],
+    "derived": [
+      "_C",
+      "_flat",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "matrix_reasoning": {
+    "source": "re_rl/tasks/math/linear_algebra/matrix_reasoning/task.py",
+    "inputs": [
+      "_matrix",
+      "subtype"
+    ],
+    "derived": [
+      "_answer_value",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "partial_derivatives": {
+    "source": "re_rl/tasks/math/analysis/partial_derivatives/task.py",
+    "inputs": [
+      "_func",
+      "var"
+    ],
+    "derived": [
+      "_ref_expr",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "partial_fractions": {
+    "source": "re_rl/tasks/math/analysis/partial_fractions/task.py",
+    "inputs": [
+      "_orig",
+      "x"
+    ],
+    "derived": [
+      "_decomposed",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "polynomial_factorization": {
+    "source": "re_rl/tasks/math/algebra/polynomial_factorization/task.py",
+    "inputs": [
+      "_expanded",
+      "x"
+    ],
+    "derived": [
+      "_factored",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "symbolic_simplification": {
+    "source": "re_rl/tasks/math/algebra/symbolic_simplification/task.py",
+    "inputs": [
+      "_raw_expr"
+    ],
+    "derived": [
+      "_answer_expr",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "symbolic_regression": {
+    "source": "re_rl/tasks/math/analysis/symbolic_regression/task.py",
+    "inputs": [
+      "_points",
+      "x"
+    ],
+    "derived": [
+      "_poly",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "recurrence": {
+    "source": "re_rl/tasks/math/discrete/recurrence/task.py",
+    "inputs": [
+      "p",
+      "q",
+      "a0",
+      "a1",
+      "n"
+    ],
+    "derived": [
+      "_ref_expr",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "regex_dfa": {
+    "source": "re_rl/tasks/math/logic/regex_dfa/task.py",
+    "inputs": [
+      "_pattern",
+      "_string"
+    ],
+    "derived": [
+      "_matches",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "scatter_plot": {
+    "source": "re_rl/tasks/visual/scatter/task.py",
+    "inputs": [
+      "xs",
+      "ys"
+    ],
+    "derived": [
+      "final_answer",
+      "kind",
+      "r"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "pv_cycle_image": {
+    "source": "re_rl/tasks/visual/pv_cycle/task.py",
+    "inputs": [
+      "points"
+    ],
+    "derived": [
+      "final_answer",
+      "_answer_numbers"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "vieta": {
+    "source": "re_rl/tasks/math/algebra/vieta/task.py",
+    "inputs": [
+      "_poly",
+      "x",
+      "subtype"
+    ],
+    "derived": [
+      "_val",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "lambda_calculus": {
+    "source": "re_rl/tasks/math/logic/lambda_calculus/task.py",
+    "inputs": [
+      "term",
+      "task_type"
+    ],
+    "derived": [
+      "_fresh",
+      "final_answer",
+      "is_nf",
+      "nf",
+      "steps"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "ordering_puzzle": {
+    "source": "re_rl/tasks/math/logic/ordering_puzzle/task.py",
+    "inputs": [
+      "names",
+      "clues"
+    ],
+    "derived": [
+      "final_answer",
+      "true_order"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "seating_circular": {
+    "source": "re_rl/tasks/math/logic/seating_circular/task.py",
+    "inputs": [
+      "people",
+      "clues",
+      "query"
+    ],
+    "derived": [
+      "answer_neighbors",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "nim_game": {
+    "source": "re_rl/tasks/math/discrete/nim_game/task.py",
+    "inputs": [
+      "piles",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer",
+      "nim_sum",
+      "winning_move"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "taylor_series": {
+    "source": "re_rl/tasks/math/analysis/taylor_series/task.py",
+    "inputs": [
+      "_func",
+      "x",
+      "order"
+    ],
+    "derived": [
+      "_ref_expr",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "triangle_solving": {
+    "source": "re_rl/tasks/math/geometry/triangle_solving/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "theta",
+      "subtype"
+    ],
+    "derived": [
+      "_answer_str",
+      "_ref",
+      "_val",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "combinatorics": {
+    "source": "re_rl/tasks/math/discrete/combinatorics/task.py",
+    "inputs": [
+      "divisors",
+      "groups",
+      "k",
+      "m",
+      "n",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "complex_number": {
+    "source": "re_rl/tasks/math/linear_algebra/complex_number/task.py",
+    "inputs": [
+      "a",
+      "a1",
+      "a2",
+      "b",
+      "b1",
+      "b2",
+      "coef_a",
+      "coef_b",
+      "n",
+      "op",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "cubic": {
+    "source": "re_rl/tasks/math/algebra/cubic/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "differential_equation": {
+    "source": "re_rl/tasks/math/analysis/differential_equation/task.py",
+    "inputs": [
+      "coefficients",
+      "initial_conditions",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "dynamic_programming": {
+    "source": "re_rl/tasks/math/discrete/dynamic_programming/task.py",
+    "inputs": [
+      "amount",
+      "coins",
+      "cols",
+      "rows",
+      "subtype"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "exponential": {
+    "source": "re_rl/tasks/math/algebra/exponential/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "financial_math": {
+    "source": "re_rl/tasks/math/applied/financial_math/task.py",
+    "inputs": [
+      "cash_flows",
+      "compounding",
+      "payment",
+      "principal",
+      "rate",
+      "task_type",
+      "time",
+      "future_value"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false,
+    "inputs_by_subtype": {
+      "present_value": [
+        "future_value",
+        "rate",
+        "time",
+        "task_type"
+      ]
+    }
+  },
+  "geometry": {
+    "source": "re_rl/tasks/math/geometry/geometry/task.py",
+    "inputs": [
+      "a",
+      "ax",
+      "ay",
+      "az",
+      "b",
+      "bx",
+      "by",
+      "bz",
+      "c",
+      "h",
+      "r",
+      "task_type",
+      "x1",
+      "x2",
+      "x3",
+      "y1",
+      "y2",
+      "y3",
+      "z1",
+      "z2"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "group_theory": {
+    "source": "re_rl/tasks/math/abstract_algebra/group_theory/task.py",
+    "inputs": [
+      "degree",
+      "element",
+      "group_type",
+      "modulus",
+      "property_type",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "inequality": {
+    "source": "re_rl/tasks/math/algebra/inequality/task.py",
+    "inputs": [
+      "a",
+      "a1",
+      "a2",
+      "b",
+      "b1",
+      "b2",
+      "c",
+      "c1",
+      "c2",
+      "d",
+      "sign",
+      "sign1",
+      "sign2",
+      "task_type",
+      "value"
+    ],
+    "derived": [
+      "final_answer",
+      "_solution_set"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "integral": {
+    "source": "re_rl/tasks/math/analysis/integral/task.py",
+    "inputs": [
+      "coefficients",
+      "lower_bound",
+      "task_type",
+      "trig_coef",
+      "trig_type",
+      "upper_bound"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "linear": {
+    "source": "re_rl/tasks/math/algebra/linear/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "logarithmic": {
+    "source": "re_rl/tasks/math/algebra/logarithmic/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "matrix": {
+    "source": "re_rl/tasks/math/linear_algebra/matrix/task.py",
+    "inputs": [
+      "matrix",
+      "matrix_a",
+      "matrix_b",
+      "scalar",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "number_theory": {
+    "source": "re_rl/tasks/math/discrete/number_theory/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c",
+      "congruences",
+      "d",
+      "m",
+      "n",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "optimization": {
+    "source": "re_rl/tasks/math/analysis/optimization/task.py",
+    "inputs": [
+      "coefficients",
+      "interval",
+      "lp_constraints",
+      "lp_objective",
+      "lp_vars",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer",
+      "critical_points",
+      "maximum",
+      "minimum",
+      "optimum",
+      "optimization_status"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "quadratic": {
+    "source": "re_rl/tasks/math/algebra/quadratic/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "series": {
+    "source": "re_rl/tasks/math/analysis/series/task.py",
+    "inputs": [
+      "first_term",
+      "n_terms",
+      "p",
+      "ratio",
+      "series_type",
+      "task_type",
+      "base"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "statistics": {
+    "source": "re_rl/tasks/math/probability/statistics/task.py",
+    "inputs": [
+      "data",
+      "mean_given",
+      "percentile",
+      "std_given",
+      "task_type",
+      "x_data",
+      "x_value",
+      "y_data"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "system_linear": {
+    "source": "re_rl/tasks/math/algebra/system_linear/task.py",
+    "inputs": [
+      "matrix"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "text_stats": {
+    "source": "re_rl/tasks/math/logic/text_stats/task.py",
+    "inputs": [
+      "allow_overlapping",
+      "substring",
+      "text"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "vector_3d": {
+    "source": "re_rl/tasks/math/geometry/vector_3d/task.py",
+    "inputs": [
+      "plane_coeffs",
+      "point",
+      "task_type",
+      "vector_a",
+      "vector_b",
+      "vector_c"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "clock_read": {
+    "source": "re_rl/tasks/visual/clock/task.py",
+    "inputs": [
+      "hour",
+      "minute"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "arithmetic": {
+    "source": "re_rl/tasks/math/applied/arithmetic/task.py",
+    "inputs": [
+      "expression_tree",
+      "expression_str",
+      "config"
+    ],
+    "derived": [
+      "answer",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "calculus": {
+    "source": "re_rl/tasks/math/analysis/calculus/task.py",
+    "inputs": [
+      "function",
+      "task_type"
+    ],
+    "derived": [
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "frobenius_coin": {
+    "source": "re_rl/tasks/math/discrete/frobenius_coin/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "amount",
+      "task_type"
+    ],
+    "derived": [
+      "answer",
+      "final_answer",
+      "largest",
+      "pair",
+      "possible"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "prime_factorization": {
+    "source": "re_rl/tasks/math/discrete/prime_factorization/task.py",
+    "inputs": [
+      "n"
+    ],
+    "derived": [
+      "_factorization",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "conic_sections": {
+    "source": "re_rl/tasks/math/geometry/conic_sections/task.py",
+    "inputs": [
+      "_equation"
+    ],
+    "derived": [
+      "_kind",
+      "final_answer",
+      "final_kind"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "function_plot_read": {
+    "source": "re_rl/tasks/visual/function_plot/task.py",
+    "inputs": [
+      "plot_coefficients",
+      "task_type",
+      "window"
+    ],
+    "derived": [
+      "final_answer",
+      "n_roots",
+      "y0"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "game_theory_optimal": {
+    "source": "re_rl/tasks/math/logic/game_theory_optimal/task.py",
+    "inputs": [
+      "heaps",
+      "heap",
+      "moves",
+      "subtype"
+    ],
+    "derived": [
+      "_first_wins",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "combinatorial_games": {
+    "source": "re_rl/tasks/math/logic/combinatorial_games/task.py",
+    "inputs": [
+      "heaps",
+      "a",
+      "b",
+      "rows",
+      "cols",
+      "heap",
+      "moves",
+      "subtype"
+    ],
+    "derived": [
+      "answer_move",
+      "final_answer",
+      "first_wins",
+      "is_winning",
+      "win"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "sprague_grundy": {
+    "source": "re_rl/tasks/math/logic/sprague_grundy/task.py",
+    "inputs": [
+      "subtype",
+      "moves",
+      "n",
+      "heaps"
+    ],
+    "derived": [
+      "final_answer",
+      "first_wins",
+      "grundy",
+      "xor"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "propositional_logic": {
+    "source": "re_rl/tasks/math/logic/propositional_logic/task.py",
+    "inputs": [
+      "_formula_str",
+      "_var_names"
+    ],
+    "derived": [
+      "_is_tautology",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "limits": {
+    "source": "re_rl/tasks/math/analysis/limits/task.py",
+    "inputs": [
+      "expression",
+      "numerator",
+      "denominator",
+      "point",
+      "special_type",
+      "indeterminate_type",
+      "task_type",
+      "x",
+      "n_symbol"
+    ],
+    "derived": [
+      "expected_result",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "sequence": {
+    "source": "re_rl/tasks/math/discrete/sequence/task.py",
+    "inputs": [
+      "a1",
+      "d",
+      "n",
+      "r",
+      "target",
+      "recurrence_formula",
+      "series_type",
+      "task_type",
+      "sequence"
+    ],
+    "derived": [
+      "final_answer",
+      "next_term",
+      "recurrence_func",
+      "pattern_name",
+      "pattern_desc"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "triangle_sides": {
+    "source": "re_rl/tasks/math/geometry/triangle_sides/task.py",
+    "inputs": [
+      "a",
+      "b",
+      "c",
+      "task_type"
+    ],
+    "derived": [
+      "answer",
+      "final_answer",
+      "max_side",
+      "possible"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "category_theory": {
+    "source": "re_rl/tasks/math/abstract_algebra/category_theory/task.py",
+    "inputs": [
+      "task_type",
+      "morphisms",
+      "mapping_domain"
+    ],
+    "derived": [
+      "is_commutative",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "state_tracking": {
+    "source": "re_rl/tasks/math/logic/state_tracking/task.py",
+    "inputs": [
+      "initial_person_rooms",
+      "initial_item_locations",
+      "events",
+      "target_item"
+    ],
+    "derived": [
+      "person_room",
+      "_final_item_loc",
+      "answer_room",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "set_logic": {
+    "source": "re_rl/tasks/math/discrete/set_logic/task.py",
+    "inputs": [
+      "task_type",
+      "set_a",
+      "set_b",
+      "universal",
+      "card_a",
+      "card_b",
+      "card_intersection",
+      "n",
+      "expression",
+      "num_vars",
+      "only_a",
+      "only_b",
+      "both",
+      "total"
+    ],
+    "derived": [
+      "simplified",
+      "neither",
+      "final_answer",
+      "truth_table"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "trigonometry": {
+    "source": "re_rl/tasks/math/geometry/trigonometry/task.py",
+    "inputs": [
+      "task_type",
+      "angle_deg",
+      "angle_rad",
+      "func",
+      "eq_key",
+      "equation",
+      "expression",
+      "a",
+      "b",
+      "angle_C",
+      "value",
+      "value_str"
+    ],
+    "derived": [
+      "c",
+      "simplified",
+      "final_answer"
+    ],
+    "prepare": "_recompute_execution",
+    "independently_certified": false
+  },
+  "countdown_24": {
+    "source": "re_rl/tasks/math/logic/countdown_24/task.py",
+    "inputs": [
+      "numbers",
+      "target"
+    ],
+    "derived": [
+      "expr",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "lean_proof": {
+    "source": "re_rl/tasks/formal/lean_proof/task.py",
+    "inputs": [
+      "theorem_statement",
+      "proof",
+      "use_llm"
+    ],
+    "derived": [
+      "final_answer",
+      "algorithm_trace",
+      "proof_validation"
+    ],
+    "prepare": null,
+    "independently_certified": false
+  },
+  "circuit_resistance_image": {
+    "source": "re_rl/tasks/visual/circuit/task.py",
+    "inputs": [
+      "task_type",
+      "tree"
+    ],
+    "derived": [
+      "_answer_numbers",
+      "final_answer"
+    ],
+    "prepare": null,
+    "independently_certified": false,
+    "inherited_from": "series_parallel_network"
+  }
+}

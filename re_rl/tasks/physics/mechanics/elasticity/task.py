@@ -14,6 +14,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES
 from re_rl.tasks.physics._phys_utils import NumericPhysicsVerifyMixin, fmt
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ElasticityTask(NumericPhysicsVerifyMixin, BaseMathTask):
     """Закон Гука для стержня: σ = F/A, ε = ΔL/L, E = σ/ε, ΔL = F·L/(A·E)."""
 
@@ -82,6 +85,7 @@ class ElasticityTask(NumericPhysicsVerifyMixin, BaseMathTask):
         mat_name = (self._mat[texts.t('s0', language)])
         return p.format(mat=mat_name, L=self.L, A=self.A, F=self.F, E=fmt(self.E))
 
+    @recorded_solver(('A', 'E', 'F', 'L', 'dL', 'eps', 'sigma', 'task_type'), derived=('_answer_numbers', 'final_answer'))
     def solve(self):
         self.solution_steps = []
         steps = PROMPT_TEMPLATES["elasticity"]["steps"]

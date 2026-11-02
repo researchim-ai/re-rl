@@ -62,10 +62,7 @@ class AnfFoldTask(BaseMathTask):
         self.table = [random.randint(0, 1) for _ in range(self.size)]
         if not any(self.table):
             self.table[random.randrange(self.size)] = 1
-        self.trace = anf_trace(self.table)
-        self.terms = self.trace[-1][0]
-        self.degree = self.trace[-1][1]
-        self.answer = self.terms if self.task_type == "terms" else self.degree
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -78,6 +75,16 @@ class AnfFoldTask(BaseMathTask):
         return texts.t(key, language, n=self.n, size=self.size, listing=self._listing())
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = anf_trace(self.table)
+        self.terms = self.trace[-1][0]
+        self.degree = self.trace[-1][1]
+        self.answer = self.terms if self.task_type == 'terms' else self.degree
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, terms=terms, degree=degree)
             for index, (terms, degree) in enumerate(self.trace, 1)
@@ -87,9 +94,11 @@ class AnfFoldTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

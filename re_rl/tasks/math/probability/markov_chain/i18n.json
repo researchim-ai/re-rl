@@ -1,14 +1,8 @@
 {
   "prompt": {
     "problem": {
-      "ru": [
-        "Дана матрица переходов цепи Маркова:\n{matrix}\nНайдите стационарное распределение π (через запятую).",
-        "Найдите стационарное распределение цепи Маркова с матрицей переходов:\n{matrix}"
-      ],
-      "en": [
-        "Given the Markov chain transition matrix:\n{matrix}\nFind the stationary distribution π (comma-separated).",
-        "Find the stationary distribution of the Markov chain with transition matrix:\n{matrix}"
-      ]
+      "ru": "Дана матрица переходов конечной неприводимой цепи Маркова (P[i,j] — вероятность перехода из i в j; суммы строк равны 1):\n{matrix}\nНайдите стационарное распределение π: πP=π, Σπᵢ=1. Ответ — вектор по порядку состояний, точные дроби или не менее 10 значащих цифр. Периодичность цепи не исключается.",
+      "en": "The transition matrix of a finite irreducible Markov chain is given (P[i,j] is the probability of moving from i to j; rows sum to 1):\n{matrix}\nFind the stationary distribution π: πP=π, Σπᵢ=1. Give the vector in state order as exact fractions or at least 10 significant digits. The chain may be periodic."
     },
     "step_setup": {
       "ru": "Решаем систему πP = π при Σπᵢ = 1.",

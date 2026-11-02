@@ -15,12 +15,12 @@
   "prompt": {
     "problem": {
       "ru": [
-        "Найдите все комплексные корни уравнения z^{n} = {value} (в алгебраической или тригонометрической форме).",
-        "Перечислите все решения уравнения z^{n} = {value} в комплексных числах."
+        "Найдите все комплексные корни уравнения z^{n} = {value} (в алгебраической или тригонометрической форме). Перечислите каждый корень отдельно через точку с запятой: числом a+b*i с не менее чем 4 знаками после запятой либо явным выражением с i, pi, sqrt, sin, cos, exp и знаками арифметических операций.",
+        "Перечислите все решения уравнения z^{n} = {value} в комплексных числах. Перечислите каждый корень отдельно через точку с запятой: числом a+b*i с не менее чем 4 знаками после запятой либо явным выражением с i, pi, sqrt, sin, cos, exp и знаками арифметических операций."
       ],
       "en": [
-        "Find all complex roots of z^{n} = {value} (algebraic or trigonometric form).",
-        "List all complex solutions of z^{n} = {value}."
+        "Find all complex roots of z^{n} = {value} (algebraic or trigonometric form). List each root separately, separated by semicolons: as a+b*i with at least 4 decimal places, or as an explicit expression using i, pi, sqrt, sin, cos, exp and arithmetic operators.",
+        "List all complex solutions of z^{n} = {value}. List each root separately, separated by semicolons: as a+b*i with at least 4 decimal places, or as an explicit expression using i, pi, sqrt, sin, cos, exp and arithmetic operators."
       ]
     },
     "step_setup": {

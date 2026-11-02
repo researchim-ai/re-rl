@@ -47,10 +47,7 @@ class FirstToTask(BaseMathTask):
         self.augment = augment
         self.n = max(2, int(p["n"]))
         self.trials = [random.randint(1, 2) for _ in range(self.n)]
-        self.trace = firstto_trace(self.GOAL, self.trials)
-        self.winner = self.trace[-1][1]
-        self.trial = self.trace[-1][2]
-        self.answer = self.winner if self.task_type == "winner" else self.trial
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -61,6 +58,16 @@ class FirstToTask(BaseMathTask):
         return texts.t(key, language, n=self.n, goal=self.GOAL, trials=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = firstto_trace(self.GOAL, self.trials)
+        self.winner = self.trace[-1][1]
+        self.trial = self.trace[-1][2]
+        self.answer = self.winner if self.task_type == 'winner' else self.trial
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, who=who, score=score, winner=winner, trial=trial)
             for index, (who, (score, winner, trial)) in enumerate(zip(self.trials, self.trace), 1)
@@ -70,9 +77,11 @@ class FirstToTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

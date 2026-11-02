@@ -57,10 +57,7 @@ class DrawOutTask(BaseMathTask):
             else:
                 self.draws.append(0)
                 blue -= 1
-        self.trace = without_trace(self.red, self.blue, self.draws)
-        self.left = self.trace[-1][0]
-        self.numer = self.trace[-1][1]
-        self.answer = self.numer if self.task_type == "numer" else self.left
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -71,6 +68,16 @@ class DrawOutTask(BaseMathTask):
         return texts.t(key, language, n=self.n, red=self.red, blue=self.blue, draws=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = without_trace(self.red, self.blue, self.draws)
+        self.left = self.trace[-1][0]
+        self.numer = self.trace[-1][1]
+        self.answer = self.numer if self.task_type == 'numer' else self.left
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, bit=bit, left=left, numer=numer, denom=denom)
             for index, (bit, (left, numer, denom)) in enumerate(zip(self.draws, self.trace), 1)
@@ -80,9 +87,11 @@ class DrawOutTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

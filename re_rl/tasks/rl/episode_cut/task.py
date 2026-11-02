@@ -51,10 +51,7 @@ class EpisodeCutTask(BaseMathTask):
         self.states = [random.randint(0, 4) for _ in range(self.n)]
         self.rewards = [random.randint(-2, 3) for _ in range(self.n)]
         self.goal = random.randint(0, 4)
-        self.trace = cut_trace(self.states, self.rewards, self.goal)
-        self.kept = self.trace[-1][0]
-        self.stop = self.trace[-1][2]
-        self.answer = self.kept if self.task_type == "kept" else self.stop
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -66,6 +63,16 @@ class EpisodeCutTask(BaseMathTask):
         return texts.t(key, language, n=self.n, states=states, rewards=rewards, goal=self.goal)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = cut_trace(self.states, self.rewards, self.goal)
+        self.kept = self.trace[-1][0]
+        self.stop = self.trace[-1][2]
+        self.answer = self.kept if self.task_type == 'kept' else self.stop
+
+    def _solve_before_trace(self):
         steps = []
         for index, (state, reward, (kept, full, stopped)) in enumerate(
             zip(self.states, self.rewards, self.trace), 1
@@ -79,9 +86,11 @@ class EpisodeCutTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

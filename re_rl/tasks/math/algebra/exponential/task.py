@@ -10,6 +10,9 @@ from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 from typing import Optional, Dict, Any, ClassVar
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class ExponentialTask(BaseMathTask):
     """
     Решает экспоненциальное уравнение: a*exp(b*x) + c = d.
@@ -74,11 +77,15 @@ class ExponentialTask(BaseMathTask):
             expr = a * sp.exp(b * x) + c
             return f"${sp.latex(expr)} = {d}$"
         else:
-            left = f"{'' if abs(a)==1 else abs(a)}exp({'' if abs(b)==1 else abs(b)}*x)"
+            left = f"{a}*exp({b}*x)"
             c_term = f" + {c}" if c >= 0 else f" - {abs(c)}"
             return f"{left}{c_term} = {d}"
 
+    @recorded_solver(('a', 'b', 'c', 'd'), derived=('final_answer',))
     def solve(self):
+        self.solution_steps = []
+        self.explanation_steps = []
+        self.validation_steps = []
         x = sp.symbols('x')
         eq = sp.Eq(self.a*sp.exp(self.b*x) + self.c, self.d)
         

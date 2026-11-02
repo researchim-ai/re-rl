@@ -43,10 +43,7 @@ class DigitFactTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         digits = max(2, int(p["d"]))
         self.start = random.randint(10 ** (digits - 1), 10 ** digits - 1)
-        self.trace = digit_fact_trace(self.start, self.n)
-        self.value = self.trace[-1]
-        self.peak = max([self.start, *self.trace])
-        self.answer = self.value if self.task_type == "value" else self.peak
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -56,6 +53,16 @@ class DigitFactTask(BaseMathTask):
         return texts.t(key, language, start=self.start, n=self.n)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = digit_fact_trace(self.start, self.n)
+        self.value = self.trace[-1]
+        self.peak = max([self.start, *self.trace])
+        self.answer = self.value if self.task_type == 'value' else self.peak
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, value=value)
             for index, value in enumerate(self.trace, 1)
@@ -65,9 +72,11 @@ class DigitFactTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

@@ -51,9 +51,7 @@ class SgdOnlineTask(BaseMathTask):
             (random.choice([-limit, -1, 1, limit]), random.randint(-limit, limit))
             for _ in range(self.n)
         ]
-        self.trace = sgd_trace(self.start, self.points)
-        _, self.weight, self.loss = self.trace[-1]
-        self.answer = self.weight if self.task_type == "weight" else self.loss
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -64,6 +62,15 @@ class SgdOnlineTask(BaseMathTask):
         return texts.t(key, language, n=self.n, start=self.start, listing=listing)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = sgd_trace(self.start, self.points)
+        _, self.weight, self.loss = self.trace[-1]
+        self.answer = self.weight if self.task_type == 'weight' else self.loss
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, x=x, y=y, residual=residual, weight=weight, loss=loss)
             for index, ((x, y), (residual, weight, loss)) in enumerate(zip(self.points, self.trace), 1)
@@ -73,9 +80,11 @@ class SgdOnlineTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

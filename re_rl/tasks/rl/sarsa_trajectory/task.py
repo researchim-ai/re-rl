@@ -30,6 +30,9 @@ def apply_sarsa(n_states: int, n_actions: int, updates: Sequence[Update],
     return table
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SarsaTrajectoryTask(BaseMathTask):
     TASK_TYPE = "sarsa_trajectory"
     TASK_TYPES = ["q_value", "best_action"]
@@ -84,6 +87,7 @@ class SarsaTrajectoryTask(BaseMathTask):
             ask = ((texts.t('s3', language, v0=self.state + 1)))
         return f"{rule} {ask}"
 
+    @recorded_solver(('task_type', 'n_states', 'n_actions', 'updates', 'alpha', 'gamma', 'state', 'action'), derived=('table', 'best', 'answer', 'final_answer'))
     def solve(self):
         table = [[Fraction(0) for _ in range(self.n_actions)] for _ in range(self.n_states)]
         steps = []
@@ -97,6 +101,9 @@ class SarsaTrajectoryTask(BaseMathTask):
                 reward=reward, nxt=nxt + 1, next_action=next_action + 1,
                 target=fmt_fraction(target), q=fmt_fraction(updated), row=row,
             ))
+        self.table = table
+        self.best = greedy_action(table[self.state])
+        self.answer = table[self.state][self.action] if self.task_type == 'q_value' else Fraction(self.best)
         shown = (str(self.best) if self.task_type == "best_action"
                  else fmt_fraction(self.table[self.state][self.action]))
         steps.append(texts.t(
@@ -108,8 +115,7 @@ class SarsaTrajectoryTask(BaseMathTask):
         self.final_answer = shown
 
     def verify(self, prediction: str) -> float:
-        if self.final_answer is None:
-            self.solve()
+        self.solve()
         if self.task_type == "best_action":
             return U.verify_int(prediction, self.best)
         return verify_fraction(prediction, self.table[self.state][self.action])

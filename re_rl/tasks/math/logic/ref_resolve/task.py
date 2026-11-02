@@ -57,10 +57,7 @@ class RefResolveTask(BaseMathTask):
                 self.cells.append((1, random.randint(index, index + 2)))
             else:
                 self.cells.append((1, random.randrange(index)))
-        self.trace = deref_trace(self.cells)
-        self.last = self.trace[-1][0]
-        self.copies = self.trace[-1][1]
-        self.answer = self.last if self.task_type == "last" else self.copies
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -71,6 +68,16 @@ class RefResolveTask(BaseMathTask):
         return texts.t(key, language, n=self.n, cells=shown)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = deref_trace(self.cells)
+        self.last = self.trace[-1][0]
+        self.copies = self.trace[-1][1]
+        self.answer = self.last if self.task_type == 'last' else self.copies
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, code=kind, arg=arg, value=value, copies=copies)
             for index, ((kind, arg), (value, copies)) in enumerate(zip(self.cells, self.trace), 1)
@@ -80,9 +87,11 @@ class RefResolveTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,

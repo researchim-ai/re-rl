@@ -1,6 +1,16 @@
 """Explicit inventory of independently recomputed legacy task families."""
 
 REVIEWED_TASKS = {
+ 'area_between_curves': ('re_rl.tasks.math.analysis.area_between_curves.task','math'),
+ 'average_reward': ('re_rl.tasks.rl.average_reward.task','rl'),
+ 'bayes_updates': ('re_rl.tasks.math.probability.bayes_updates.task','math'),
+ 'bareiss_det': ('re_rl.tasks.math.linear_algebra.bareiss_det.task','math'),
+ 'adiab_row': ('re_rl.tasks.physics.thermodynamics.adiab_row.task','physics'),
+
+ 'adam_tick': ('re_rl.tasks.ml.adam_tick.task','ml'),
+ 'actor_critic': ('re_rl.tasks.rl.actor_critic.task','rl'),
+ 'error_propagation': ('re_rl.tasks.physics.measurements.error_propagation.task','physics'),
+ 'markov_chain': ('re_rl.tasks.math.probability.markov_chain.task','math'),
  'kinematics': ('re_rl.tasks.physics.mechanics.kinematics.task','physics'),
  'projectile_motion': ('re_rl.tasks.physics.mechanics.projectile_motion.task','physics'),
  'energy': ('re_rl.tasks.physics.mechanics.energy.task','physics'),

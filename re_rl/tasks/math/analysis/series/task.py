@@ -21,6 +21,9 @@ from re_rl.tasks.base_task import BaseMathTask, OutputFormat
 from re_rl.tasks.prompts import PROMPT_TEMPLATES, get_template
 
 
+from re_rl.tasks.solver_execution import recorded_solver
+
+
 class SeriesTask(BaseMathTask):
     """Генератор задач на ряды и сходимость."""
     
@@ -148,6 +151,7 @@ class SeriesTask(BaseMathTask):
         template = templates.get(self.task_type, {}).get(self.language, "")
         return template.format(series_expression=series_expr)
     
+    @recorded_solver(('first_term', 'n_terms', 'p', 'ratio', 'series_type', 'task_type', 'base'), derived=('final_answer',))
     def solve(self):
         """Решает задачу пошагово."""
         self.solution_steps = []
@@ -270,7 +274,11 @@ class SeriesTask(BaseMathTask):
         
         self.solution_steps.append("S = (1 - 1/2) + (1/2 - 1/3) + ... = 1 - lim(1/(n+1)) = 1")
         
-        self.final_answer = "S = 1"
+        import sympy as sp
+        n = sp.Symbol('n', positive=True, integer=True)
+        partial = 1 - 1/(n+1)
+        result = sp.limit(partial, n, sp.oo)
+        self.final_answer = f'S = {result}'
     
     def get_task_type(self) -> str:
         return "series"

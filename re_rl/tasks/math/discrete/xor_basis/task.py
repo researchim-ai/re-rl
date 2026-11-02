@@ -64,9 +64,7 @@ class XorBasisTask(BaseMathTask):
         self.n = max(2, int(p["n"]))
         self.numbers = [random.randint(1, 31) for _ in range(self.n)]
         self.target = random.randint(1, 31)
-        self.trace = xor_basis_trace(self.numbers, self.target)
-        self.rank, self.hit = self.trace[-1]
-        self.answer = self.rank if self.task_type == "rank" else self.hit
+        self._recompute()
         super().__init__(description=self._descr(language), language=language,
                          detail_level=detail_level, output_format=output_format,
                          reasoning_mode=reasoning_mode)
@@ -77,6 +75,15 @@ class XorBasisTask(BaseMathTask):
         return texts.t(key, language, n=self.n, listing=listing, target=self.target)
 
     def solve(self):
+        from re_rl.tasks.recomputed_execution import solve
+        solve(self)
+
+    def _recompute(self):
+        self.trace = xor_basis_trace(self.numbers, self.target)
+        self.rank, self.hit = self.trace[-1]
+        self.answer = self.rank if self.task_type == 'rank' else self.hit
+
+    def _solve_before_trace(self):
         steps = [
             texts.t("s2", self.language, i=index, value=value, rank=rank, hit=hit)
             for index, (value, (rank, hit)) in enumerate(zip(self.numbers, self.trace), 1)
@@ -86,9 +93,11 @@ class XorBasisTask(BaseMathTask):
         self.final_answer = str(self.answer)
 
     def verify(self, prediction: str) -> float:
+        from re_rl.tasks.recomputed_execution import verify_scalar
+        self.solve()
         if self.final_answer is None:
             self.solve()
-        return U.verify_int(prediction, self.answer)
+        return verify_scalar(prediction,self.answer,self.language)
 
     @classmethod
     def generate_random_task(cls, language="ru", detail_level=3, difficulty=5,
